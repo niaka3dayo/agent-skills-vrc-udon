@@ -38,7 +38,7 @@ Player information and actions. Obtained from `Networking.LocalPlayer` or event 
 | `playerId` | `int` | Unique player ID within this instance |
 | `isLocal` | `bool` | True if this is the local player |
 | `isMaster` | `bool` | True if this is the instance master |
-| `isInstanceOwner` | `bool` | True if this is the instance owner |
+| `isInstanceOwner` | `bool` | True if this is the instance owner. Since client 2026.4.2 went live (2026-11-24), public instances assign their creator as instance owner, so this can also be true in a public instance; it was previously always false there. The instance owner is not the network master, and ownership does not transfer when the owner leaves. |
 | `isUserInVR` | `bool` | True if using VR |
 | `isSuspended` | `bool` | True if suspended (tabbed out) |
 | `isGrounded` | `bool` | True if grounded on the floor |
