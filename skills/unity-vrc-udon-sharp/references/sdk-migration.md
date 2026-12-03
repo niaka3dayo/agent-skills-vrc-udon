@@ -11,7 +11,9 @@ Skill's boundary, not a claim about VRChat's own SDK policy.
 
 - [Version summary](#version-summary)
 - [Version markers](#version-markers)
+- [Upcoming: Social Hooks (announced 2026-11-05, not in a stable SDK)](#upcoming-social-hooks-announced-2026-11-05-not-in-a-stable-sdk)
 - [SDK 3.10.6 migration](#sdk-3106-migration)
+- [Beta track: Unity 6 SDK (3.11.0-beta.2, open beta since 2026-11-19)](#beta-track-unity-6-sdk-3110-beta2-open-beta-since-2026-11-19)
 - [SDK 3.10.5 migration](#sdk-3105-migration)
 - [SDK 3.10.4 receiver migration](#sdk-3104-receiver-migration)
 - [SDK 3.7.x to 3.8.x](#sdk-37x-to-38x)
@@ -47,6 +49,10 @@ Version-specific notes in this skill use three marker forms. Match them verbatim
 
 ---
 
+## Upcoming: Social Hooks (announced 2026-11-05, not in a stable SDK)
+
+The 5 November 2026 Developer Update announced Social Hooks for Udon: `SocialHooks.IsLocalPlayerInInstanceGroup()`, `SocialHooks.GetInstanceGroupId()`, `SocialHooks.GetInstanceGroupInfo()`, `SocialHooks.HasLocalPlayerFavoritedWorld()`, and the `OnLocalPlayerFavoritedWorld()` event. Every method concerns the local player only. Do not generate code for them from this announcement: they are not in the [active SDK target](../SKILL.md#sdk-versions), following the same rule as other preview surfaces in this guide. They are included in the Unity 6 beta SDK (3.11.0-beta.2), which is a separate beta track (see the beta section below). When a stable SDK ships them and this repository verifies them, record: group methods only return values in Group / Group+ / Group Public instances (`false` / empty / `0` elsewhere), `GetInstanceGroupInfo()` loads in the background and returns an empty `GroupInfo` until `Name` is filled in, and `BannerTexture` can still be `null` after the rest has loaded.
+
 ## SDK 3.10.6 migration
 
 1. Update Base and Worlds together. SDK 3.10.6 still uses Unity 2022.3; the
@@ -74,6 +80,10 @@ Version-specific notes in this skill use three marker forms. Match them verbatim
 `AttachTransformToBone` and `DetachTransformFromBone` are still absent from the
 final Base/Worlds 3.10.6 artifacts. Do not generate code for them from preview
 announcements.
+
+## Beta track: Unity 6 SDK (3.11.0-beta.2, open beta since 2026-11-19)
+
+The Unity 6 SDK is in open beta: `3.11.0-beta.1` opened the beta on 2026-11-19, and the current beta is `3.11.0-beta.2`, on Unity `6000.0.67f1` with Creator Companion `2.5.0-beta.3`. It is a separate beta track: this skill's [active target](../SKILL.md#sdk-versions) remains the stable SDK on Unity 2022.3, and "do not upgrade SDK projects to Unity 6" still applies unless the user explicitly asks for the beta track. Migration is one-way: back up the project before migrating (the upgrade wizard runs from the Creator Companion inside Unity). On the beta track: Rigidbody `velocity` is renamed `linearVelocity` in Unity 6 — the beta SDK rewrites built-in Udon Graph nodes and raw Udon Assembly for you, but the UdonSharp examples in this skill are written for the stable track, so do not generate `linearVelocity` code for stable-track projects; TextMeshPro colours can look more saturated (the wizard converts TMP colours); the SDK warns when a `NavMeshAgent` and a `NavMeshObstacle` share an object; and the render pipeline is still Built-in (URP is a later, separate project). The beta also carries APIs that do not exist on the stable track — Social Hooks, `VRCPlayerApi.AttachTransformToBone()` / `DetachTransformFromBone()`, and the `Networking.LocalPlayer.IsUserOnPC()` / `IsUserOnAndroid()` / `IsUserOnIOS()` / `IsUserOnMobile()` platform checks. Never generate them for stable-track projects. One beta.1 issue is already fixed in beta.2: the UdonSharp compiler no longer loads assemblies that are not marked "Auto Referenced", so classes from `MonoMod.Backports` (such as `ArrayPool<T>`) no longer break UdonSharp compilation with CS0433 conflicts.
 
 ## SDK 3.10.5 migration
 
