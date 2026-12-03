@@ -1,0 +1,72 @@
+# Custom NVIDIA SkillEvaluator quality-check configuration for agent-skills-vrc-udon.
+# Pinned tool version: skillevaluator==1.2.1 (see .github/workflows/skill-quality.yml and Issue #418).
+#
+# In skillevaluator 1.2.1, --quality-config merges over the packaged quality-default.yaml
+# and accepts only five top-level keys: expected_headers, error_handling, efficiency,
+# discoverability, and correctness. Omitted sections and keys inherit packaged defaults.
+#
+# ==============================================================================
+# 1. Adjusted rules (false positives identified in Issue #418 Stage 1)
+# ==============================================================================
+
+# Heading-string-only checks (Stage 1: "No prerequisites/requirements documented",
+# "No limitations documented", "No troubleshooting section documented").
+# Packaged defaults match exact headings ("## Prerequisites"/"## Requirements",
+# "## Limitations", "## Troubleshooting"/"## Common Issues"/"## FAQ").
+# This repository documents equivalent content under repository-native headings
+# (e.g. "## SDK Versions", "## Common Mistakes (NEVER List)",
+# "## Sync Debugging Quick Decision", "## What NOT to do", and
+# references/troubleshooting.md), and internal maintainer skills (.claude/skills/*)
+# are linear operational runbooks.
+# Note: in skillevaluator 1.2.1, QualityScoreValidator._check_reliability() still
+# records a finding when points is 0 (quality_score.py:842-845), so an empty list
+# is used to disable these heading-string-only checks.
+expected_headers: []
+
+discoverability:
+  # Description length check (Stage 1: "Description very long ... maximum 200").
+  # Why raised from 200 to 1000:
+  #   - tests/docs/skill-routing-contract.test.sh requires explicit positive and
+  #     negative routing phrases to prevent UdonSharp vs. World SDK 3 misrouting,
+  #     so valid descriptions here legitimately run 315-913 chars.
+  # Why kept at 1000 instead of 1024 or points: 0:
+  #   - The Agent Skills specification caps description at 1,024 chars (enforced
+  #     for the two distributed skills by tests/docs/skill-routing-contract.test.sh).
+  #   - A 1,000-char warning threshold leaves a 24-char buffer so real headroom
+  #     risks stay visible -- specifically skills/unity-vrc-world-sdk-3 (1,020 chars,
+  #     only 4 chars below the 1,024-char limit, flagged as a real risk in Stage 1).
+  description_too_long:
+    points: 5
+    max_chars: 1000
+    message: "Description approaching Agent Skills 1024-char limit"
+    suggestion: "Keep description under 1024 chars (enforced by tests/docs/skill-routing-contract.test.sh) with headroom for future SDK keywords"
+
+# ==============================================================================
+# 2. Rules intentionally kept at packaged defaults (inherited automatically)
+# ==============================================================================
+# - efficiency.token_budget (max_tokens: 5000, points: 15):
+#     Kept active. Stage 1 confirmed that large SKILL.md bodies (~9,826+ est. tokens
+#     in unity-vrc-udon-sharp; ~7,285 in unity-vrc-world-sdk-3) exceed OpenClaw read
+#     budgets (OW-READ-BUDGET) and increase per-invocation token cost.
+# - discoverability.description_too_short (min_chars: 20, points: 20): Kept active.
+# - error_handling.{mentioned, scripts, lib}: Kept active.
+# - correctness.reserved_name (terms: [anthropic, claude], points: 15, HIGH/blocking):
+#     Kept active.
+#
+# ==============================================================================
+# 3. Stage 1 false positives NOT configurable in skillevaluator 1.2.1
+# ==============================================================================
+# The following checks are hardcoded in skillevaluator/validators/quality_score.py
+# in 1.2.1 and have no --quality-config key. All are non-blocking (MEDIUM/LOW) and
+# leave all four skills well above --min-score 70:
+# - "No '## Purpose' section" (quality_score.py:795, Discoverability -5 / overall -1.25).
+# - "No documented scripts in table format" and "Instructions don't mention 'run_script'"
+#   on .claude/skills/release (quality_score.py:650-663, Correctness -20 / overall -7.0):
+#   assumes a run_script() tool; release/SKILL.md documents direct bash commands.
+# - "Non-descriptive filename: api.md" on skills/unity-vrc-udon-sharp
+#   (quality_score.py:948-958, Efficiency -5 / overall -0.75): flags any stem < 4 chars.
+# - "Deeply nested references in <file>.md" on udon-sharp, world-sdk-3, and renovator
+#   (quality_score.py:960-973, Efficiency -10 / overall -1.5): treats same-level
+#   See Also links between references/*.md as nested references.
+# - "SKILL_SPEC recommended field missing: 'metadata.author' / 'metadata.tags'" on
+#   internal .claude/skills/release (quality_score.py:991-1011, Correctness -10 / overall -3.5).
