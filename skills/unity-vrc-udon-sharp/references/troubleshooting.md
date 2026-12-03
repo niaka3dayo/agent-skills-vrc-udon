@@ -1869,6 +1869,7 @@ public override void OnOwnershipTransferred(VRCPlayerApi player)
 | **Trigger not firing for seated players** | PlayerLocal collider disabled in station — use position check workaround |
 | **.asset missing / script not loaded** | Install auto-generator in `Assets/Editor/`, then reimport the affected `.cs` |
 | **UdonBehaviour silently does nothing** | Check `Program Source` slot — likely empty; assign `.asset` or use `AddUdonSharpComponent` |
+| **Extern call succeeds but its `out` result is zeroed (e.g. `Raycast` `true`, `hit.collider` `null`)** | Receive `out` in a local variable and assign non-plain later arguments to locals first — see [constraints.md](constraints.md#extern-calls-with-outref-arguments) |
 
 ---
 
