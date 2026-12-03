@@ -61,9 +61,11 @@ If `[HideInInspector]` is intentional, comment the persistence reason next to th
 | `string`, `char` | Supported | 3.0+ | String interpolation (`$""`) available |
 | `Vector3`, `Quaternion`, `Color` | Supported | 3.0+ | Unity struct types; see struct mutation caveat |
 | `GameObject`, `Transform` | Supported | 3.0+ | Unity object types |
-| `T[]` (one-dimensional arrays) | Supported | 3.0+ | Primary collection type |
+| `T[]` (one-dimensional arrays) | Supported | 3.0+ | Primary collection type (see note below for `UdonBehaviour[]` in Udon Graph) |
 | `T[,]` (multi-dimensional arrays) | Blocked | — | Use jagged arrays `T[][]` instead |
 | `T[][]` (jagged arrays) | Supported | 3.0+ | Arrays of arrays |
+
+> **Verified (SDK 3.10.6):** `UdonBehaviour[]` fields work in UdonSharp, but the type cannot be added as a variable in **Udon Graph**: adding one immediately raises an assembly error (`TypeResolverException: Type referenced by 'VRCUdonUdonBehaviourArray' could not be resolved.`). In Graph programs, keep behaviour references in UdonSharp instead, or store them in a different container type.
 
 ### Control Flow
 
@@ -83,11 +85,11 @@ If `[HideInInspector]` is intentional, comment the persistence reason next to th
 | Feature | Status | SDK Added | Notes |
 |---------|--------|-----------|-------|
 | User-defined methods | Supported | 3.0+ | Parameters and return values work |
-| `out`/`ref` parameters | Supported | 3.0+ | |
+| `out`/`ref` parameters | Supported | 3.0+ | See [Extern Calls with out/ref Arguments](#extern-calls-with-outref-arguments) for extern call caveat |
 | `params` keyword | Supported | 3.0+ | Variable arguments |
 | Extension methods | Supported | 1.0+ | Works in UdonSharp 1.0+; static methods also valid |
 | Properties (get/set) | Supported | 3.0+ | |
-| Virtual methods | Supported | 3.0+ | For inheritance |
+| Virtual methods | Supported | 3.0+ | For inheritance; keep cross-behaviour virtual methods `public` (see [Object-Oriented Features](#object-oriented-features)) |
 | `[RecursiveMethod]` | Required | 3.0+ | Attribute required for recursive calls |
 
 ### Object-Oriented Features
@@ -98,10 +100,12 @@ If `[HideInInspector]` is intentional, comment the persistence reason next to th
 | Single inheritance | Supported | 3.0+ | One base class only |
 | UdonSharpBehaviour-to-UdonSharpBehaviour inheritance | Supported | 3.0+ | Can inherit from custom UdonSharpBehaviours |
 | Abstract classes | Supported | 3.0+ | |
-| Virtual methods | Supported | 3.0+ | For polymorphism |
+| Virtual methods | Supported | 3.0+ | For polymorphism; keep cross-behaviour virtual methods `public` (see note below) |
 | Static methods | Supported | — | Added in UdonSharp 1.0. On an `UdonSharpBehaviour` or on a plain `static` class; `const` fields also work. Static fields are blocked (see Language Features below) |
 | Partial classes | Supported | 3.0+ | Split class across files |
 | `typeof()` | Supported | 3.0+ | |
+
+> **Verified (SDK 3.10.6):** `public virtual` / `public override` dispatch through a base-class reference works, including across behaviours. But a **non-`public`** (`internal`, `protected`, `protected internal`) virtual method that is overridden in a derived class and then called **from another behaviour through a base-class reference** fails silently — no exception, no log — and returns a default or stale value instead of either implementation's result. Keep cross-behaviour virtual methods `public`, and do not rely on non-`public` virtual dispatch across behaviour boundaries.
 
 ---
 
@@ -531,6 +535,10 @@ System.Array.Copy(source, dest, 3);
 ```
 
 > **Predicate-based APIs** (`Array.FindAll`, `Array.Find`, etc.) are impractical in UdonSharp — see [`patterns-performance.md`](patterns-performance.md) `Array Filtering — Array.FindAll Alternative` for the temp-array filtering pattern.
+
+### Extern Calls with out/ref Arguments
+
+> **Verified (SDK 3.10.6):** In an extern call (for example `Physics.Raycast` / `Physics.SphereCast`), if an `out` / `ref` argument is a **member field** or a **forwarded `out` / `ref` parameter** — not a local variable — and any **later** argument is written as a property access, a method call, or a conditional expression, the `out` result can be silently overwritten: the call reports success while the `out` value is zeroed (for example `Raycast` returns `true` but `hit.collider` is `null`). Always receive `out` results in a **local variable**, and assign later arguments to locals first when they are not plain values.
 
 ---
 
