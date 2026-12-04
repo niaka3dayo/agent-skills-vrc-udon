@@ -14,7 +14,7 @@ description: >-
 license: MIT
 metadata:
     author: niaka3dayo
-    version: "4.3.1"
+    version: "4.3.2"
     tags: vrchat, udonsharp, udon, networking, sync, persistence, dynamics, asmdef, vpm, assembly-definition
 ---
 
@@ -37,7 +37,7 @@ Four architectural decisions that must be made before choosing sync modes or wri
 
 ## Core Principles
 
-1. **Constraints First** — For Udon runtime code, assume standard C# features are blocked until verified. Treat Editor-evaluated field initializers separately and require a final Udon-supported value. Check `udonsharp-constraints.md` before using any API.
+1. **Constraints First** — For Udon runtime code, assume standard C# features are blocked until verified. Treat Editor-evaluated field initializers separately and require a final Udon-supported value. Check `udonsharp-constraints.md` before using any API. Third-party compiler extensions that add interfaces, generic collections, or LINQ change this boundary only for projects that actually install them; unless the project in front of you uses one, generate for the stock SDK compiler.
 2. **Ownership Before Mutation** — Only the owner of an object can modify its synced variables. If the local player is not the owner, `SetOwner` first; then modify → `RequestSerialization` (Manual sync).
 3. **Late Joiner Correctness** — State must be correct for players who join after events have occurred. Design for re-serialization, not just live updates.
 4. **Sync Minimization** — Every synced variable costs bandwidth (see data budget in `udonsharp-sync-selection.md`). Derive what you can locally; sync only the source of truth.
@@ -66,7 +66,7 @@ These Udon runtime and Unity serialization constraints cause either **compile-ti
 | 4 | Forget `RequestSerialization()` after modifying synced fields (Manual sync) | State changes never leave the local client — no error, no warning | Always call `RequestSerialization()` after modifying `[UdonSynced]` fields |
 | 5 | Use `try`/`catch`/`finally`/`throw` | Compile error — exception handling is blocked | Defensive null checks + early return |
 | 6 | Access `Networking.LocalPlayer` in field initializers | Editor-side initial value generation has no player or Udon runtime state | Initialize in `Start()` or use lazy-init guard |
-| 7 | Use `static` fields for per-instance state | Static fields are shared across all instances on the same client and are not synced | Instance fields with `[UdonSynced]` if sync is needed |
+| 7 | Declare a non-`const` `static` field (`static readonly` included) | UdonSharp compile error (`Static fields are not yet supported on user defined types`); Unity's own C# compilation passes, so only the UdonSharp compiler reports it | Instance fields (`[UdonSynced]` if sync is needed), a parameter, or `const`; `static` methods are supported |
 | 8 | Call `RequestSerialization()` every frame in Manual sync | Floods the ~11 KB/s network budget, causing congestion for the entire world | Throttle to 1-10 Hz with change detection; check `Networking.IsClogged` |
 | 9 | Use LINQ (`.Where`, `.Select`, etc.) or lambda expressions in Udon runtime code | Compile error — not supported by Udon compiler | Manual `for` loops with named methods; Editor-evaluated field generation is the limited exception above |
 | 10 | Use `Button.onClick.AddListener()` | Not available in Udon — no runtime delegate support | Configure `SendCustomEvent` via Inspector OnClick |
@@ -266,11 +266,11 @@ Feature introductions by SDK version and upgrade steps are in `references/sdk-mi
 
 | Resource | URL | Contents |
 |----------|-----|----------|
-| VRChat Creators | creators.vrchat.com/worlds/udon/ | Official Udon / SDK documentation |
-| UdonSharp Docs | udonsharp.docs.vrchat.com | UdonSharp API reference |
-| VRChat Forums | ask.vrchat.com | Q&A, solutions |
-| VRChat Canny | feedback.vrchat.com | Bug reports, known issues |
-| GitHub | github.com/vrchat-community | Samples and libraries |
+| VRChat Creators | [creators.vrchat.com/worlds/udon/](https://creators.vrchat.com/worlds/udon/) | Official Udon / SDK documentation |
+| UdonSharp Docs | [udonsharp.docs.vrchat.com](https://udonsharp.docs.vrchat.com/) | UdonSharp API reference |
+| VRChat Forums | [ask.vrchat.com](https://ask.vrchat.com/) | Q&A, solutions |
+| VRChat Canny | [feedback.vrchat.com](https://feedback.vrchat.com/) | Bug reports, known issues |
+| GitHub | [github.com/vrchat-community](https://github.com/vrchat-community) | Samples and libraries |
 
 ## References
 

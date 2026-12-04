@@ -61,9 +61,11 @@ If `[HideInInspector]` is intentional, comment the persistence reason next to th
 | `string`, `char` | Supported | 3.0+ | String interpolation (`$""`) available |
 | `Vector3`, `Quaternion`, `Color` | Supported | 3.0+ | Unity struct types; see struct mutation caveat |
 | `GameObject`, `Transform` | Supported | 3.0+ | Unity object types |
-| `T[]` (one-dimensional arrays) | Supported | 3.0+ | Primary collection type |
+| `T[]` (one-dimensional arrays) | Supported | 3.0+ | Primary collection type (see note below for `UdonBehaviour[]` in Udon Graph) |
 | `T[,]` (multi-dimensional arrays) | Blocked | — | Use jagged arrays `T[][]` instead |
 | `T[][]` (jagged arrays) | Supported | 3.0+ | Arrays of arrays |
+
+> **Verified (SDK 3.10.6):** `UdonBehaviour[]` fields work in UdonSharp, but the type cannot be added as a variable in **Udon Graph**: adding one immediately raises an assembly error (`TypeResolverException: Type referenced by 'VRCUdonUdonBehaviourArray' could not be resolved.`). In Graph programs, keep behaviour references in UdonSharp instead, or store them in a different container type.
 
 ### Control Flow
 
@@ -83,11 +85,11 @@ If `[HideInInspector]` is intentional, comment the persistence reason next to th
 | Feature | Status | SDK Added | Notes |
 |---------|--------|-----------|-------|
 | User-defined methods | Supported | 3.0+ | Parameters and return values work |
-| `out`/`ref` parameters | Supported | 3.0+ | |
+| `out`/`ref` parameters | Supported | 3.0+ | See [Extern Calls with out/ref Arguments](#extern-calls-with-outref-arguments) for extern call caveat |
 | `params` keyword | Supported | 3.0+ | Variable arguments |
 | Extension methods | Supported | 1.0+ | Works in UdonSharp 1.0+; static methods also valid |
 | Properties (get/set) | Supported | 3.0+ | |
-| Virtual methods | Supported | 3.0+ | For inheritance |
+| Virtual methods | Supported | 3.0+ | For inheritance; keep cross-behaviour virtual methods `public` (see [Object-Oriented Features](#object-oriented-features)) |
 | `[RecursiveMethod]` | Required | 3.0+ | Attribute required for recursive calls |
 
 ### Object-Oriented Features
@@ -98,10 +100,12 @@ If `[HideInInspector]` is intentional, comment the persistence reason next to th
 | Single inheritance | Supported | 3.0+ | One base class only |
 | UdonSharpBehaviour-to-UdonSharpBehaviour inheritance | Supported | 3.0+ | Can inherit from custom UdonSharpBehaviours |
 | Abstract classes | Supported | 3.0+ | |
-| Virtual methods | Supported | 3.0+ | For polymorphism |
-| Static fields/methods | Supported | 3.0+ | |
+| Virtual methods | Supported | 3.0+ | For polymorphism; keep cross-behaviour virtual methods `public` (see note below) |
+| Static methods | Supported | — | Added in UdonSharp 1.0. On an `UdonSharpBehaviour` or on a plain `static` class; `const` fields also work. Static fields are blocked (see Language Features below) |
 | Partial classes | Supported | 3.0+ | Split class across files |
 | `typeof()` | Supported | 3.0+ | |
+
+> **Verified (SDK 3.10.6):** `public virtual` / `public override` dispatch through a base-class reference works, including across behaviours. But a **non-`public`** (`internal`, `protected`, `protected internal`) virtual method that is overridden in a derived class and then called **from another behaviour through a base-class reference** fails silently — no exception, no log — and returns a default or stale value instead of either implementation's result. Keep cross-behaviour virtual methods `public`, and do not rely on non-`public` virtual dispatch across behaviour boundaries.
 
 ---
 
@@ -168,7 +172,26 @@ if (dict.ContainsKey("key1"))
 | Anonymous types | Blocked | — | Define explicit types |
 | Lambda expressions | Blocked in Udon runtime | — | Use named methods; Editor-evaluated initializers may use them during initial value generation |
 | Local functions | Blocked | — | Use private methods |
+| Static fields (non-`const`, including `static readonly` and static auto-properties) | Blocked | — | Use instance fields, pass the value as a parameter, or use `const`; see below |
 | Pattern matching | Blocked | — | Use traditional `if`/`switch` |
+
+**Static Members:**
+
+A non-`const` `static` field is valid C#, so Unity's script compilation passes, and the UdonSharp
+compiler then rejects it with `Static fields are not yet supported on user defined types`. The
+error appears only in the UdonSharp compiler output.
+
+`static` methods are supported and hold no state: put shared stateless logic in them and pass
+values in as parameters. They can be declared on an `UdonSharpBehaviour` or on a plain `static`
+class that does not inherit from it, and another behaviour can call them.
+
+Verified on SDK 3.10.6 (UdonSharp compile and a one-player ClientSim run): a static method on the
+same behaviour, on another behaviour, and on a plain static class, a `const` on that class, and
+the compile error for a `private static int` field. A `private static readonly int` field fails
+with the same error, and so does a static auto-property (`public static int Counter { get; set; }`),
+whose compiler-generated backing field is reported at `(1,1)` with no file name. A static property
+with no backing field (`public static int Answer => 42;`) compiles. Not checked: running a static
+property, and the live client.
 
 **Method Overloading and Event Entry Points:**
 
@@ -513,13 +536,17 @@ System.Array.Copy(source, dest, 3);
 
 > **Predicate-based APIs** (`Array.FindAll`, `Array.Find`, etc.) are impractical in UdonSharp — see [`patterns-performance.md`](patterns-performance.md) `Array Filtering — Array.FindAll Alternative` for the temp-array filtering pattern.
 
+### Extern Calls with out/ref Arguments
+
+> **Verified (SDK 3.10.6):** In an extern call (for example `Physics.Raycast` / `Physics.SphereCast`), if an `out` / `ref` argument is a **member field** or a **forwarded `out` / `ref` parameter** — not a local variable — and any **later** argument is written as a property access, a method call, or a conditional expression, the `out` result can be silently overwritten: the call reports success while the `out` value is zeroed (for example `Raycast` returns `true` but `hit.collider` is `null`). Always receive `out` results in a **local variable**, and assign later arguments to locals first when they are not plain values.
+
 ---
 
 ## GetComponent and SDK Version Notes
 
-### Pre-3.8: Cast Syntax Required
+### Raw UdonBehaviour: Cast Syntax Required
 
-Before SDK 3.8, generic `GetComponent<UdonBehaviour>()` was not exposed:
+Generic `GetComponent<UdonBehaviour>()` is not exposed for the raw `UdonBehaviour` type; use the non-generic cast form:
 
 ```csharp
 // WRONG (all SDK versions for raw UdonBehaviour)
@@ -529,15 +556,15 @@ UdonBehaviour ub = GetComponent<UdonBehaviour>();
 UdonBehaviour ub = (UdonBehaviour)GetComponent(typeof(UdonBehaviour));
 ```
 
-### SDK 3.8+: Generic Works for UdonSharpBehaviour Inheritance
+### Generic GetComponent<T> for UdonSharpBehaviour Types
 
-SDK 3.8 added proper generic `GetComponent<T>()` support for types that inherit from `UdonSharpBehaviour`:
+Generic `GetComponent<T>()` and `GetComponents<T>()` work for direct `UdonSharpBehaviour` subclasses and through inheritance hierarchies (supported since UdonSharp 1.0):
 
 ```csharp
-// CORRECT (SDK 3.8+) - works for direct UdonSharpBehaviour subclasses
+// CORRECT - works for direct UdonSharpBehaviour subclasses
 MyScript script = GetComponent<MyScript>();
 
-// CORRECT (SDK 3.8+) - works through inheritance hierarchy
+// CORRECT - works through inheritance hierarchy
 public class BaseGimmick : UdonSharpBehaviour { }
 public class DerivedGimmick : BaseGimmick { }
 

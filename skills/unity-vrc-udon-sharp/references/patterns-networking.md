@@ -110,41 +110,7 @@ Master can change even while the former master remains in the instance. The inco
 
 ### Array Helpers
 
-```csharp
-public class ArrayHelpers : UdonSharpBehaviour
-{
-    // Find index in array
-    public int FindIndex(GameObject[] array, GameObject target)
-    {
-        for (int i = 0; i < array.Length; i++)
-        {
-            if (array[i] == target) return i;
-        }
-        return -1;
-    }
-
-    // Shuffle array (Fisher-Yates)
-    public void ShuffleArray(int[] array)
-    {
-        for (int i = array.Length - 1; i > 0; i--)
-        {
-            int j = Random.Range(0, i + 1);
-            int temp = array[i];
-            array[i] = array[j];
-            array[j] = temp;
-        }
-    }
-
-    // Resize array (create new)
-    public GameObject[] ResizeArray(GameObject[] original, int newSize)
-    {
-        GameObject[] newArray = new GameObject[newSize];
-        int copyLength = Mathf.Min(original.Length, newSize);
-        System.Array.Copy(original, newArray, copyLength);
-        return newArray;
-    }
-}
-```
+When managing fixed-size synced arrays or player object pools (such as searching slot arrays, shuffling spawn or assignment order, or resizing local backing arrays), see [Array Helpers](patterns-utilities.md#array-helpers) (for `FindIndex`, `ShuffleArray`, and `ResizeArray`) and [Array Utility Helpers](patterns-utilities.md#array-utility-helpers) in `patterns-utilities.md`.
 
 ## NetworkCallable Patterns (SDK 3.8.1+)
 
@@ -320,65 +286,10 @@ The 256-character maximum is this receiver example's policy, not a VRChat platfo
 
 ### Settings Manager
 
-```csharp
-using UdonSharp;
-using UnityEngine;
-using VRC.SDKBase;
-using VRC.SDK3.Persistence;
+For per-player settings saved in `PlayerData` (written locally and automatically replicated per player, not `[UdonSynced]` world-wide state), see the canonical implementation in [persistence.md §Settings Manager](persistence.md#settings-manager).
 
-public class SettingsManager : UdonSharpBehaviour
-{
-    [Header("UI References")]
-    public UnityEngine.UI.Slider volumeSlider;
-    public UnityEngine.UI.Toggle musicToggle;
-    public UnityEngine.UI.Dropdown qualityDropdown;
-
-    private bool initialized = false;
-
-    public override void OnPlayerRestored(VRCPlayerApi player)
-    {
-        if (!player.isLocal) return;
-
-        // Load all settings
-        if (PlayerData.TryGetFloat(player, "volume", out float vol))
-            volumeSlider.value = vol;
-
-        if (PlayerData.TryGetBool(player, "musicEnabled", out bool music))
-            musicToggle.isOn = music;
-
-        if (PlayerData.TryGetInt(player, "quality", out int quality))
-            qualityDropdown.value = quality;
-
-        initialized = true;
-    }
-
-    public void _OnVolumeChanged()
-    {
-        if (!initialized) return;
-        PlayerData.SetFloat("volume", volumeSlider.value);
-        ApplyVolume(volumeSlider.value);
-    }
-
-    public void _OnMusicToggled()
-    {
-        if (!initialized) return;
-        PlayerData.SetBool("musicEnabled", musicToggle.isOn);
-        ApplyMusic(musicToggle.isOn);
-    }
-
-    public void _OnQualityChanged()
-    {
-        if (!initialized) return;
-        PlayerData.SetInt("quality", qualityDropdown.value);
-        ApplyQuality(qualityDropdown.value);
-    }
-
-    // World-specific: apply each setting to your own audio or quality objects.
-    private void ApplyVolume(float value) { }
-    private void ApplyMusic(bool enabled) { }
-    private void ApplyQuality(int level) { }
-}
-```
+- For complex UI settings persisted via `PlayerObject`, see [patterns-ui.md §9. UI Settings Persistence via PlayerObject](patterns-ui.md#9-ui-settings-persistence-via-playerobject).
+- For shared world settings synchronized across all players via `[UdonSynced]`, see [sync-examples.md §Pattern 3: Synced Variables](sync-examples.md#pattern-3-synced-variables-late-joiner-support).
 
 ### Unlock System
 
@@ -436,6 +347,8 @@ public class UnlockSystem : UdonSharpBehaviour
 Contact examples use the SDK 3.10.4 proxy payload: `contactSender`, `contactReceiver`, `contactPoint`, `enterVelocity`, and `matchingTags`. Check proxy `isValid` before reading `player` or `usage`.
 
 ### Interactive Button
+
+Local-only contact button with material/audio/position feedback, local cooldown, and `ContactEnterInfo` sender/contact-point inspection (no `[UdonSynced]` state or network events). For a network-synced physical button that replicates pressed state via `[UdonSynced]` and broadcasts actions via `[NetworkCallable]`, see [dynamics.md §Interactive Button with Feedback](dynamics.md#interactive-button-with-feedback).
 
 ```csharp
 public class ContactButton : UdonSharpBehaviour

@@ -11,7 +11,10 @@ Skill's boundary, not a claim about VRChat's own SDK policy.
 
 - [Version summary](#version-summary)
 - [Version markers](#version-markers)
+- [Upcoming: Social Hooks (announced 2026-11-05, not in a stable SDK)](#upcoming-social-hooks-announced-2026-11-05-not-in-a-stable-sdk)
+- [Upcoming: Extra World Voice Controls (announced 2026-12-03, experimental, not in a stable SDK)](#upcoming-extra-world-voice-controls-announced-2026-12-03-experimental-not-in-a-stable-sdk)
 - [SDK 3.10.6 migration](#sdk-3106-migration)
+- [Beta track: Unity 6 SDK (3.11.0-beta.2, open beta since 2026-11-19)](#beta-track-unity-6-sdk-3110-beta2-open-beta-since-2026-11-19)
 - [SDK 3.10.5 migration](#sdk-3105-migration)
 - [SDK 3.10.4 receiver migration](#sdk-3104-receiver-migration)
 - [SDK 3.7.x to 3.8.x](#sdk-37x-to-38x)
@@ -47,6 +50,14 @@ Version-specific notes in this skill use three marker forms. Match them verbatim
 
 ---
 
+## Upcoming: Social Hooks (announced 2026-11-05, not in a stable SDK)
+
+The 5 November 2026 Developer Update announced Social Hooks for Udon: `SocialHooks.IsLocalPlayerInInstanceGroup()`, `SocialHooks.GetInstanceGroupId()`, `SocialHooks.GetInstanceGroupInfo()`, `SocialHooks.HasLocalPlayerFavoritedWorld()`, and the `OnLocalPlayerFavoritedWorld()` event. Every method concerns the local player only. Do not generate code for them from this announcement: they are not in the [active SDK target](../SKILL.md#sdk-versions), following the same rule as other preview surfaces in this guide. They are included in the Unity 6 beta SDK (3.11.0-beta.2), which is a separate beta track (see the beta section below). When a stable SDK ships them and this repository verifies them, record: group methods only return values in Group / Group+ / Group Public instances (`false` / empty / `0` elsewhere), `GetInstanceGroupInfo()` loads in the background and returns an empty `GroupInfo` until `Name` is filled in, and `BannerTexture` can still be `null` after the rest has loaded.
+
+## Upcoming: Extra World Voice Controls (announced 2026-12-03, experimental, not in a stable SDK)
+
+The 3 December 2026 Developer Update announced that VRChat is experimenting with extra world-side controls over player voices. The capabilities under consideration are (1) reading microphone loudness, (2) overriding the voice low-pass filter from the world, and (3) changing voice spatial blend (3D/2D). Everything described is experimental, subject to change, and not guaranteed to ship. While the [active SDK target](../SKILL.md#sdk-versions) already allows toggling the distance-based voice low-pass filter on or off, none of these newly announced experimental controls exist in the active SDK target; do not generate code that relies on them.
+
 ## SDK 3.10.6 migration
 
 1. Update Base and Worlds together. SDK 3.10.6 still uses Unity 2022.3; the
@@ -74,6 +85,10 @@ Version-specific notes in this skill use three marker forms. Match them verbatim
 `AttachTransformToBone` and `DetachTransformFromBone` are still absent from the
 final Base/Worlds 3.10.6 artifacts. Do not generate code for them from preview
 announcements.
+
+## Beta track: Unity 6 SDK (3.11.0-beta.2, open beta since 2026-11-19)
+
+The Unity 6 SDK is in open beta: `3.11.0-beta.1` opened the beta on 2026-11-19, and the current beta is `3.11.0-beta.2`, on Unity `6000.0.67f1` with Creator Companion `2.5.0-beta.3`. It is a separate beta track: this skill's [active target](../SKILL.md#sdk-versions) remains the stable SDK on Unity 2022.3, and "do not upgrade SDK projects to Unity 6" still applies unless the user explicitly asks for the beta track. Migration is one-way: back up the project before migrating (the upgrade wizard runs from the Creator Companion inside Unity). On the beta track: Rigidbody `velocity` is renamed `linearVelocity` in Unity 6 — the beta SDK rewrites built-in Udon Graph nodes and raw Udon Assembly for you, but the UdonSharp examples in this skill are written for the stable track, so do not generate `linearVelocity` code for stable-track projects; TextMeshPro colours can look more saturated (the wizard converts TMP colours); the SDK warns when a `NavMeshAgent` and a `NavMeshObstacle` share an object; and the render pipeline is still Built-in (URP is a later, separate project). The beta also carries APIs that do not exist on the stable track — Social Hooks, `VRCPlayerApi.AttachTransformToBone()` / `DetachTransformFromBone()`, and the `Networking.LocalPlayer.IsUserOnPC()` / `IsUserOnAndroid()` / `IsUserOnIOS()` / `IsUserOnMobile()` platform checks. Never generate them for stable-track projects. One beta.1 issue is already fixed in beta.2: the UdonSharp compiler no longer loads assemblies that are not marked "Auto Referenced", so classes from `MonoMod.Backports` (such as `ArrayPool<T>`) no longer break UdonSharp compilation with CS0433 conflicts.
 
 ## SDK 3.10.5 migration
 
@@ -111,27 +126,9 @@ When a project moves to the active SDK target, remove the cast and remove the in
 
 ### New Features
 
-#### GetComponent<T> for UdonSharpBehaviour Types (SDK 3.8.0+)
+#### GetComponent<T> for UdonSharpBehaviour Types
 
-Before SDK 3.8, using the generic `GetComponent<T>()` form on types derived from `UdonSharpBehaviour` was unreliable. SDK 3.8 added proper support for the generic form on direct subclasses and through inheritance hierarchies.
-
-```csharp
-// SDK 3.7: Required cast syntax for reliability
-MyScript s = (MyScript)(object)GetComponent(typeof(MyScript));
-
-// SDK 3.8+: Generic form works correctly
-MyScript s = GetComponent<MyScript>();
-
-// SDK 3.8+: Also works through inheritance
-public class BaseGimmick : UdonSharpBehaviour { }
-public class DerivedGimmick : BaseGimmick { }
-
-BaseGimmick baseGimmick = GetComponent<BaseGimmick>(); // finds DerivedGimmick too
-DerivedGimmick derived = GetComponent<DerivedGimmick>();
-BaseGimmick[] all = GetComponents<BaseGimmick>();   // plural form also works
-```
-
-**Note**: Getting `UdonBehaviour` itself (the raw type, not your subclass) still requires the non-generic cast form: `(UdonBehaviour)GetComponent(typeof(UdonBehaviour))`.
+Generic `GetComponent<T>()` for direct `UdonSharpBehaviour` subclasses and inheritance hierarchies (as well as `GetComponents<T>()`) was already supported from the UdonSharp 1.0 era rather than newly introduced in SDK 3.8.0. When modernizing legacy scripts that still use `(MyScript)(object)GetComponent(typeof(MyScript))`, replace those casts with `GetComponent<MyScript>()` while keeping the non-generic cast form for raw `UdonBehaviour`. See [constraints.md §GetComponent and SDK Version Notes](constraints.md#getcomponent-and-sdk-version-notes) for the current syntax and full examples.
 
 #### [NetworkCallable] — Parameterized Network Events (SDK 3.8.1+)
 
@@ -214,7 +211,7 @@ Two new targets were added to `NetworkEventTarget`:
 
 #### PhysBone Dependency Sorting (SDK 3.8.0+)
 
-PhysBone components in parent-child relationships are now automatically sorted so parent chains evaluate before their children. Worlds that worked around evaluation-order instability with manual ordering may be able to remove those workarounds after upgrading.
+SDK 3.8.0 introduced deterministic PhysBone dependency sorting (matching client `2025.1.3`, up to a maximum dependency depth of 8 levels). World PhysBones arrived later in SDK 3.10.0 and inherit this sorting behavior; see [dynamics.md §PhysBone Dependency Sorting (SDK 3.8.0+)](dynamics.md#physbone-dependency-sorting-sdk-380) for current behavior.
 
 #### Drone API: VRCDroneInteractable (SDK 3.8.0+)
 
@@ -222,14 +219,14 @@ SDK 3.8.0 introduced `VRCDroneInteractable` for creating drone-type vehicles. Th
 
 ### Breaking Changes
 
-None that affect standard UdonSharp worlds. The `GetComponent<T>` behavior change is purely additive.
+None that affect standard UdonSharp worlds.
 
 ### Migration Checklist: 3.7.x to 3.8.x
 
 - [ ] Replace synced-variable-before-event patterns with `[NetworkCallable]` where appropriate
 - [ ] Replace `NetworkEventTarget.All` + local guard logic with `NetworkEventTarget.Others` where you were filtering out the sender
-- [ ] Replace verbose `(MyScript)(object)GetComponent(typeof(MyScript))` casts with `GetComponent<MyScript>()` in existing scripts
-- [ ] Review PhysBone chain ordering; remove manual workarounds that are no longer needed
+- [ ] Clean up any legacy `(MyScript)(object)GetComponent(typeof(MyScript))` casts to `GetComponent<MyScript>()` (keeping the cast form for raw `UdonBehaviour`)
+- [ ] Note that PhysBone dependency sorting (max depth 8) was introduced in SDK 3.8.0 (world PhysBones arrive in SDK 3.10.0)
 
 ---
 

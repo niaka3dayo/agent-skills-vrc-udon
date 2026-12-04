@@ -149,19 +149,24 @@ public void SaveHighScore(int score)
 
 ### Supported Types
 
+Canonical list of common `PlayerData` types and sizes (see [api.md §Supported Types](api.md#supported-types) for the quick API summary):
+
 | Type | Methods | Size |
-|------|--------|------|
+|------|---------|------|
 | `bool` | `SetBool` / `TryGetBool` | 1 byte |
 | `int` | `SetInt` / `TryGetInt` | 4 bytes |
 | `float` | `SetFloat` / `TryGetFloat` | 4 bytes |
 | `double` | `SetDouble` / `TryGetDouble` | 8 bytes |
-| `string` | `SetString` / `TryGetString` | Variable |
+| `string` | `SetString` / `TryGetString` | Variable (no documented per-string cap) |
 | `byte[]` | `SetBytes` / `TryGetBytes` | Variable |
 | `Vector2` | `SetVector2` / `TryGetVector2` | 8 bytes |
 | `Vector3` | `SetVector3` / `TryGetVector3` | 12 bytes |
 | `Vector4` | `SetVector4` / `TryGetVector4` | 16 bytes |
 | `Quaternion` | `SetQuaternion` / `TryGetQuaternion` | 16 bytes |
 | `Color` | `SetColor` / `TryGetColor` | 16 bytes |
+| `Color32` | `SetColor32` / `TryGetColor32` | 4 bytes |
+
+> Additional integer types (`sbyte`, `byte`, `short`, `ushort`, `uint`, `long`, `ulong`) also have matching `Set*` / `Get*` / `TryGet*` methods. `Get*` accessors return the type's default value on missing keys or type mismatch; prefer `TryGet*` to distinguish missing keys. Listed sizes are uncompressed type payloads; VRChat stores PlayerData in a compressed format against the 100 KB per-player-per-world limit (see [Storage Limits](#storage-limits)).
 
 ### Utility Methods
 
@@ -176,7 +181,7 @@ bool exists = PlayerData.HasKey(player, "keyName");
 ### Checking Data Usage (SDK 3.10.0+)
 
 Since SDK 3.10.0, VRChat exposes runtime APIs to query storage usage programmatically via
-`VRCPlayerApi` methods and the `OnPersistenceUsageUpdated` event. See
+`VRC.SDKBase.Networking` static methods and the `OnPersistenceUsageUpdated` event. See
 [Persistence Storage Information API](#persistence-storage-information-api-sdk-3100) for the
 full API reference and a complete monitoring example.
 
@@ -486,18 +491,20 @@ public class StorageMonitor : UdonSharpBehaviour
 
 ## Storage Limits
 
+VRChat stores persistent user data in a compressed format on its servers, so the 100 KB limits apply to the **compressed total** per player per world rather than raw uncompressed field sizes (`PlayerData` and `PlayerObject` each have a separate 100 KB compressed quota).
+
 ### PlayerData Limits
 
 | Limit | Value |
 |-------|-------|
-| Total per player per world | 100 KB |
+| Total per player per world | 100 KB (compressed total across all `PlayerData` keys) |
 | Key name max length | 128 characters |
 
 ### PlayerObject Limits
 
 | Limit | Value |
 |-------|-------|
-| Total per player per world | 100 KB |
+| Total per player per world | 100 KB (compressed total; separate quota from `PlayerData`) |
 
 ### Bandwidth Considerations
 
@@ -533,11 +540,20 @@ public void SafeSaveData(string key, int value)
 
 ### Settings Manager
 
+Saves per-player preferences in `PlayerData` (local player writes their own keys; VRChat replicates each player's `PlayerData` automatically, separate from `[UdonSynced]` shared world state). Use this pattern for lightweight per-player settings; for complex UI settings backed by a `PlayerObject`, see [patterns-ui.md §9. UI Settings Persistence via PlayerObject](patterns-ui.md#9-ui-settings-persistence-via-playerobject), and for other persistence integration patterns (such as unlock systems), see [patterns-networking.md §Persistence Patterns](patterns-networking.md#persistence-patterns-sdk-374).
+
 ```csharp
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+using VRC.SDK3.Persistence;
+
 public class SettingsManager : UdonSharpBehaviour
 {
+    [Header("UI References")]
     [SerializeField] private UnityEngine.UI.Slider volumeSlider;
     [SerializeField] private UnityEngine.UI.Toggle musicToggle;
+    [SerializeField] private UnityEngine.UI.Dropdown qualityDropdown;
 
     private bool initialized = false;
 
@@ -545,32 +561,66 @@ public class SettingsManager : UdonSharpBehaviour
     {
         if (!player.isLocal) return;
 
-        // Load settings
-        if (PlayerData.TryGetFloat(player, "musicVolume", out float vol))
+        // Load all settings (falls back to legacy "musicVolume" key if migrating)
+        if (volumeSlider != null)
         {
-            volumeSlider.value = vol;
+            float vol;
+            if (PlayerData.TryGetFloat(player, "volume", out vol))
+            {
+                volumeSlider.value = vol;
+            }
+            else if (PlayerData.TryGetFloat(player, "musicVolume", out vol))
+            {
+                volumeSlider.value = vol;
+            }
         }
 
-        if (PlayerData.TryGetBool(player, "musicEnabled", out bool enabled))
+        if (musicToggle != null)
         {
-            musicToggle.isOn = enabled;
+            if (PlayerData.TryGetBool(player, "musicEnabled", out bool music))
+                musicToggle.isOn = music;
+        }
+
+        if (qualityDropdown != null)
+        {
+            if (PlayerData.TryGetInt(player, "quality", out int quality))
+                qualityDropdown.value = quality;
         }
 
         initialized = true;
+
+        // Apply restored (or default) UI values directly without triggering save handlers
+        if (volumeSlider != null) ApplyVolume(volumeSlider.value);
+        if (musicToggle != null) ApplyMusic(musicToggle.isOn);
+        if (qualityDropdown != null) ApplyQuality(qualityDropdown.value);
     }
 
     // Called by UI events
     public void _OnVolumeChanged()
     {
-        if (!initialized) return;
-        PlayerData.SetFloat("musicVolume", volumeSlider.value);
+        if (!initialized || volumeSlider == null) return;
+        PlayerData.SetFloat("volume", volumeSlider.value);
+        ApplyVolume(volumeSlider.value);
     }
 
     public void _OnMusicToggled()
     {
-        if (!initialized) return;
+        if (!initialized || musicToggle == null) return;
         PlayerData.SetBool("musicEnabled", musicToggle.isOn);
+        ApplyMusic(musicToggle.isOn);
     }
+
+    public void _OnQualityChanged()
+    {
+        if (!initialized || qualityDropdown == null) return;
+        PlayerData.SetInt("quality", qualityDropdown.value);
+        ApplyQuality(qualityDropdown.value);
+    }
+
+    // World-specific: apply each setting to your own audio or quality objects.
+    private void ApplyVolume(float value) { }
+    private void ApplyMusic(bool enabled) { }
+    private void ApplyQuality(int level) { }
 }
 ```
 

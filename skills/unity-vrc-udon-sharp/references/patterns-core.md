@@ -680,36 +680,7 @@ public class SyncedMusicPlayer : UdonSharpBehaviour
 
 ### Basic Pickup with Events
 
-```csharp
-public class CustomPickup : UdonSharpBehaviour
-{
-    public override void OnPickup()
-    {
-        Debug.Log("Picked up!");
-    }
-
-    public override void OnDrop()
-    {
-        Debug.Log("Dropped!");
-    }
-
-    public override void OnPickupUseDown()
-    {
-        Debug.Log("Use button pressed!");
-        DoPickupAction();
-    }
-
-    public override void OnPickupUseUp()
-    {
-        Debug.Log("Use button released!");
-    }
-
-    private void DoPickupAction()
-    {
-        // Action when use button is pressed while holding
-    }
-}
-```
+For the `VRC_Pickup` event table and minimal callback skeleton (`OnPickup`, `OnDrop`, `OnPickupUseDown`, `OnPickupUseUp`), see [events.md §Pickup Events](events.md#pickup-events). The patterns below build complete pickup behaviors on those callbacks.
 
 ### Throwable Object
 

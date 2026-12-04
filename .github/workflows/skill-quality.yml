@@ -1,0 +1,182 @@
+name: Skill Quality
+
+# Runs NVIDIA SkillEvaluator quality-check without API keys or optional scanners
+# (Semgrep is not required for quality-check). Not a required branch-protection check.
+on:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - "skills/**"
+      - ".claude/skills/**"
+      - ".github/skillevaluator-quality.yaml"
+      - ".github/workflows/skill-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-check:
+    name: Skill Quality Check
+    runs-on: ubuntu-latest
+    env:
+      SKILLEVALUATOR_VERSION: "1.2.1"
+      QUALITY_CONFIG: ".github/skillevaluator-quality.yaml"
+      MIN_SCORE: "70"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install SkillEvaluator (pinned)
+        run: |
+          set -euo pipefail
+          VENV_DIR="${RUNNER_TEMP}/skillevaluator-venv"
+          python -m venv "$VENV_DIR"
+          "$VENV_DIR/bin/python" -m pip install --disable-pip-version-check --no-cache-dir \
+            "skillevaluator==${SKILLEVALUATOR_VERSION}"
+          "$VENV_DIR/bin/skillevaluator" --version
+
+      - name: Run quality-check on all four skills
+        run: |
+          set -euo pipefail
+          VENV_DIR="${RUNNER_TEMP}/skillevaluator-venv"
+          REPORT_DIR="${RUNNER_TEMP}/skillevaluator-reports"
+          mkdir -p "$REPORT_DIR"
+
+          SKILLS=(
+            "skills/unity-vrc-udon-sharp"
+            "skills/unity-vrc-world-sdk-3"
+            ".claude/skills/release"
+            ".claude/skills/unity-vrc-skills-renovator"
+          )
+
+          STATUS_FILE="${REPORT_DIR}/status.tsv"
+          : > "$STATUS_FILE"
+          FAILED=0
+
+          for skill in "${SKILLS[@]}"; do
+            slug="${skill//\//_}"
+            slug="${slug#.}"
+            out_dir="${REPORT_DIR}/${slug}"
+            mkdir -p "$out_dir"
+
+            echo "::group::quality-check: ${skill}"
+            set +e
+            env -u NVIDIA_API_KEY -u OPENAI_API_KEY -u ANTHROPIC_API_KEY \
+              -u GEMINI_API_KEY -u GOOGLE_API_KEY -u OPENROUTER_API_KEY \
+              "$VENV_DIR/bin/skillevaluator" quality-check "$skill" \
+              --min-score "$MIN_SCORE" \
+              --quality-config "$QUALITY_CONFIG" \
+              -r cli,json \
+              -o "$out_dir"
+            rc=$?
+            set -e
+            echo "::endgroup::"
+
+            printf '%s\t%s\t%d\n' "$skill" "$out_dir/skillevaluator-quality.json" "$rc" >> "$STATUS_FILE"
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::quality-check failed for ${skill} (exit code ${rc})"
+              FAILED=1
+            fi
+          done
+
+          "$VENV_DIR/bin/python" - "$STATUS_FILE" "$SKILLEVALUATOR_VERSION" "$QUALITY_CONFIG" "$MIN_SCORE" <<'PY'
+          import html
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          status_file, version, config_path, min_score = sys.argv[1:5]
+          rows = []
+          findings_blocks = []
+
+          for raw_line in Path(status_file).read_text(encoding="utf-8").splitlines():
+              skill, json_path_str, rc_str = raw_line.split("\t")
+              rc = int(rc_str)
+              json_path = Path(json_path_str)
+              status = "PASS" if rc == 0 else f"FAIL (exit {rc})"
+              score_str = "-"
+              dims_str = "-"
+              count_str = "-"
+              report_note = None
+              skill_findings = []
+
+              if not json_path.is_file():
+                  report_note = "JSON report missing"
+              else:
+                  try:
+                      data = json.loads(json_path.read_text(encoding="utf-8"))
+                  except (OSError, ValueError):
+                      data = None
+                      report_note = "JSON report unreadable"
+
+                  if isinstance(data, dict):
+                      summary_list = data.get("quality_summary") or []
+                      if summary_list:
+                          q = summary_list[0]
+                          score_str = f"{q.get('overall_score', '-')}/100 ({q.get('grade', '-')})"
+                          dims = q.get("dimensions") or {}
+                          dims_str = " / ".join(
+                              f"{label}:{dims.get(key, {}).get('score', '-')}"
+                              for label, key in (
+                                  ("C", "correctness"),
+                                  ("D", "discoverability"),
+                                  ("R", "reliability"),
+                                  ("E", "efficiency"),
+                              )
+                          )
+                      else:
+                          report_note = "quality_summary missing"
+                      results = data.get("results") or []
+                      if results:
+                          skill_findings = results[0].get("findings") or []
+                          count_str = str(len(skill_findings))
+                      elif report_note is None:
+                          report_note = "results missing"
+
+              if report_note:
+                  count_str = f"N/A ({report_note})"
+              rows.append(f"| `{skill}` | {status} | {score_str} | {dims_str} | {count_str} |")
+              if skill_findings or report_note:
+                  lines = [f"- **`{skill}`**"]
+                  if report_note:
+                      lines.append(f"  - `[REPORT]` {report_note}")
+                  for f in skill_findings:
+                      sev = str(f.get("severity", "")).upper()
+                      raw_msg = " ".join(str(f.get("message", "")).split())
+                      msg = html.escape(raw_msg, quote=False).replace("`", "\\`")
+                      deduction = (f.get("metadata") or {}).get("deduction")
+                      ded_str = f" (-{deduction})" if deduction is not None else ""
+                      lines.append(f"  - `[{sev}]`{ded_str} {msg}")
+                  findings_blocks.append("\n".join(lines))
+
+          md = [
+              f"## SkillEvaluator `quality-check` Summary (v{version})",
+              "",
+              f"- Config: `{config_path}` | Pass threshold: `--min-score {min_score}` | API keys / Semgrep: not used",
+              "",
+              "| Skill | Status | Score | C / D / R / E | Findings |",
+              "| --- | --- | --- | --- | ---: |",
+              *rows,
+          ]
+          if findings_blocks:
+              md.extend(["", "### Findings", "", *findings_blocks])
+          report = "\n".join(md) + "\n"
+          print(report)
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(report)
+          PY
+
+          exit "$FAILED"

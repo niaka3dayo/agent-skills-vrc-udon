@@ -10,7 +10,7 @@ description: >
 license: MIT
 metadata:
     author: niaka3dayo
-    version: "4.3.1"
+    version: "4.3.2"
     tags: skill-maintenance, sdk-update, knowledge-management
     internal: true
 ---
