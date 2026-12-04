@@ -359,6 +359,8 @@ public void _SlowUpdate()
 
 ### Quest Optimization Checklist
 
+Quest/Android-specific additions and stricter caps on top of [Quick Optimization Checklist](#quick-optimization-checklist) (see also [Quest Compatibility Pre-Upload Checklist](#quest-compatibility-pre-upload-checklist) for the full pre-upload pass):
+
 ```text
 □ Total world geometry starts within the approximately 250,000-triangle recommendation
 □ Material count and draw calls minimized, then verified with profiling
@@ -372,14 +374,11 @@ public void _SlowUpdate()
 
 ### PC Optimization Checklist
 
+Start from the cross-platform baseline in [Quick Optimization Checklist](#quick-optimization-checklist), then verify these PC-specific adjustments:
+
 ```text
-□ Project-defined performance target met in representative scenes and player counts
-□ Minimal realtime lights
-□ Mirror = default OFF
-□ Light baking complete
-□ Occlusion Culling configured
-□ LOD configured
-□ Post Processing kept moderate
+□ PCVR GPU frame time verified alongside desktop mode in representative scenes and player counts
+□ Post Processing kept moderate (available on PC, unlike Quest, but verify GPU frame time)
 ```
 
 ---
@@ -433,8 +432,10 @@ In-game checks:
 
 ## Quick Optimization Checklist
 
+Cross-platform baseline checklist applicable to all target devices. Apply the platform-specific additions in [Platform-Specific Optimization](#platform-specific-optimization) on top of these items.
+
 ```text
-□ Project-defined performance target met on every supported device
+□ Project-defined performance target met in representative scenes and player counts on every supported device
 □ Light baking complete
 □ Realtime lighting and shadows justified by profiling
 □ Mirror default OFF

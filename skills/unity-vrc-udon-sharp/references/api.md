@@ -925,24 +925,28 @@ PlayerData.SetBool("tutorialComplete", true);
 
 ### Supported Types
 
-| Method | Type | Size Limit |
-|---------|------|-----------|
-| `SetBool` / `TryGetBool` | `bool` | 1 byte |
-| `SetInt` / `TryGetInt` | `int` | 4 bytes |
-| `SetFloat` / `TryGetFloat` | `float` | 4 bytes |
-| `SetDouble` / `TryGetDouble` | `double` | 8 bytes |
-| `SetString` / `TryGetString` | `string` | No documented per-string cap — bounded by the 100 KB total |
-| `SetBytes` / `TryGetBytes` | `byte[]` | ~100KB total |
-| `SetVector3` / `TryGetVector3` | `Vector3` | 12 bytes |
-| `SetQuaternion` / `TryGetQuaternion` | `Quaternion` | 16 bytes |
-| `SetColor` / `TryGetColor` | `Color` | 16 bytes |
+Quick API summary of common `PlayerData` methods and types. For canonical byte sizes, storage limits, and persistence guidance, see [persistence.md §Supported Types](persistence.md#supported-types).
+
+| Method | Type |
+|--------|------|
+| `SetBool` / `TryGetBool` | `bool` |
+| `SetInt` / `TryGetInt` | `int` |
+| `SetFloat` / `TryGetFloat` | `float` |
+| `SetDouble` / `TryGetDouble` | `double` |
+| `SetString` / `TryGetString` | `string` |
+| `SetBytes` / `TryGetBytes` | `byte[]` |
+| `SetVector2` / `TryGetVector2` | `Vector2` |
+| `SetVector3` / `TryGetVector3` | `Vector3` |
+| `SetVector4` / `TryGetVector4` | `Vector4` |
+| `SetQuaternion` / `TryGetQuaternion` | `Quaternion` |
+| `SetColor` / `TryGetColor` | `Color` |
+| `SetColor32` / `TryGetColor32` | `Color32` |
+
+> Additional integer types (`sbyte`, `byte`, `short`, `ushort`, `uint`, `long`, `ulong`) also have matching `Set*` / `Get*` / `TryGet*` methods. `Get*` accessors return the type's default value on missing keys or type mismatch; prefer `TryGet*` to distinguish missing keys.
 
 ### Storage Limits
 
-| Limit | Value |
-|------|------|
-| PlayerData per player per world | 100 KB |
-| PlayerObject per player per world | 100 KB |
+Both `PlayerData` and `PlayerObject` have separate **100 KB** compressed per-player-per-world storage limits. For compressed quota details, bandwidth notes, and the `VRC.SDKBase.Networking` runtime storage usage query API, see [persistence.md §Storage Limits](persistence.md#storage-limits) and [persistence.md §Persistence Storage Information API (SDK 3.10.0+)](persistence.md#persistence-storage-information-api-sdk-3100).
 
 ### Usage Pattern
 
@@ -1255,41 +1259,7 @@ Attach the UdonBehaviour to the same GameObject as the `VRCPhysBone` component. 
 
 ### Usage Example: Interactive Button with Contacts
 
-```csharp
-public class ContactButton : UdonSharpBehaviour
-{
-    public AudioSource clickSound;
-    public Animator buttonAnimator;
-
-    private bool isPressed = false;
-
-    public override void OnContactEnter(ContactEnterInfo info)
-    {
-        if (isPressed) return;
-        if (!info.contactSender.isValid || !info.contactReceiver.isValid) return;
-
-        isPressed = true;
-        clickSound.Play();
-        buttonAnimator.SetTrigger("Press");
-
-        ContactSenderProxy sender = info.contactSender;
-        if (sender.usage == DynamicsUsage.Avatar && sender.player != null && sender.player.IsValid())
-        {
-            Debug.Log($"Button pressed by: {sender.player.displayName}");
-        }
-        else
-        {
-            Debug.Log($"Button pressed by: {sender.usage}");
-        }
-    }
-
-    public override void OnContactExit(ContactExitInfo info)
-    {
-        isPressed = false;
-        buttonAnimator.SetTrigger("Release");
-    }
-}
-```
+For a complete Contact button example using `OnContactEnter` / `OnContactExit` with `ContactSenderProxy` validation (`isValid`, `usage`, `player`), see [dynamics.md §Contact Events](dynamics.md#contact-events). For synced vs. local-only interactive button patterns, see [dynamics.md §Interactive Button with Feedback](dynamics.md#interactive-button-with-feedback) and [patterns-networking.md §Interactive Button](patterns-networking.md#interactive-button).
 
 ## VRCDroneApi
 

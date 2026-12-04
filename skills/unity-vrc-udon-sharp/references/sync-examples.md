@@ -41,7 +41,7 @@ public class LocalCounter : UdonSharpBehaviour
 ```
 
 **Use cases**:
-- Personal settings (volume, display toggles)
+- Personal settings (volume, display toggles; for persistent per-player settings across sessions, see [persistence.md §Settings Manager](persistence.md#settings-manager))
 - Local effects (gun firing particles)
 - Player-specific UI display
 

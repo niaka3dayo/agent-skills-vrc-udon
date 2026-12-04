@@ -207,6 +207,8 @@ public override void OnPickupUseUp()
 }
 ```
 
+For complete pickup patterns built on these callbacks (such as throwable objects), see [patterns-core.md §Pickup Patterns](patterns-core.md#pickup-patterns).
+
 ## Player Events
 
 Called when players join, leave, or change state.
@@ -500,31 +502,17 @@ public override void OnOwnershipTransferred(VRCPlayerApi player)
 
 ### Ownership Request Arbitration
 
-`OnOwnershipRequest` allows the current owner to accept or reject ownership transfers. The callback runs locally on **both the requester and the current owner**, so the logic must return the same result on both sides to avoid desync.
+Event-signature contract for `OnOwnershipRequest` (see [networking.md §Ownership Arbitration with OnOwnershipRequest](networking.md#ownership-arbitration-with-onownershiprequest) for the canonical synced-gate implementation, parameter semantics, and decision table):
 
 ```csharp
-/// <summary>
-/// Called on both the requester's and the current owner's clients
-/// when another player requests ownership. Return true to accept,
-/// false to reject the transfer. The result MUST agree on both sides.
-/// </summary>
 public override bool OnOwnershipRequest(
     VRCPlayerApi requestingPlayer,
     VRCPlayerApi requestedOwner)
-{
-    if (requestingPlayer == null || !requestingPlayer.IsValid()) return true;
-
-    // Example: Only allow ownership transfer when game is in lobby phase
-    if (gamePhase != 0)
-    {
-        return false; // Reject during active gameplay
-    }
-
-    return true;
-}
 ```
 
-> **Important**: This callback runs locally on **both the requester and the current owner**. The logic must return the same result on both sides to avoid desync. If the current owner has disconnected, the callback is not invoked — VRChat auto-assigns a new owner directly.
+- **Return value:** `true` to accept the transfer, `false` to reject it.
+- **Execution contract:** Runs locally on **both the requester and the current owner**. Base the decision on shared `[UdonSynced]` state so both sides agree, keeping in mind that a synced value can still be stale on the requester until serialization arrives (propagation window; see `networking.md` for details).
+- **Disconnect behavior:** If the current owner has disconnected, this callback is not invoked — VRChat auto-assigns a new owner directly.
 
 ## Station Events
 
