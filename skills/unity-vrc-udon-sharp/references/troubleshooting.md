@@ -1547,73 +1547,13 @@ public class SmoothSync : UdonSharpBehaviour
 
 ### Start() Not Called on Inactive Objects
 
-**Problem:**
-
-```csharp
-
-// Inactive GameObjects do not call Start()
-public class BrokenGimmick : UdonSharpBehaviour
-{
-    private AudioSource audioSource;
-
-    void Start()
-    {
-        // This is never reached if the GameObject is inactive!
-        audioSource = GetComponent<AudioSource>();
-    }
-
-    public void _PlaySound()
-    {
-        audioSource.Play(); // NullReferenceException!
-    }
-}
-
-```
-
 **Symptoms:**
 - Gimmick is placed in an inactive state
-- NullReferenceException occurs after activation
-- "Should work but doesn't" situation
+- `NullReferenceException` occurs after activation or when a method is called externally before `Start()` runs
+- "Should work but doesn't" situation on conditionally shown or pooled objects
 
-**Solution:**
-
-```csharp
-
-// OnEnable + initialization flag pattern
-public class RobustGimmick : UdonSharpBehaviour
-{
-    private AudioSource audioSource;
-    private bool _initialized = false;
-
-    void OnEnable()
-    {
-        Initialize();
-    }
-
-    void Start()
-    {
-        Initialize();
-    }
-
-    private void Initialize()
-    {
-        if (_initialized) return;
-        _initialized = true;
-
-        audioSource = GetComponent<AudioSource>();
-    }
-
-    public void _PlaySound()
-    {
-        Initialize(); // Guard against being called externally first
-        if (audioSource != null)
-        {
-            audioSource.Play();
-        }
-    }
-}
-
-```
+**Cause & Solution:**
+Unity does not invoke `Start()` on inactive GameObjects. Move setup into an idempotent `Initialize()` method guarded by a `_initialized` flag, and call it from `OnEnable()`, `Start()`, and any public entry point that can be invoked before activation. For the full broken vs. fixed code examples and the defensive initialization pattern, see [patterns-core.md §Initialization Patterns](patterns-core.md#initialization-patterns) (and [Solution: Separate Initialize Method](patterns-core.md#solution-separate-initialize-method)).
 
 **Situations where this occurs:**
 - Gimmicks placed inactive for performance optimization
@@ -1875,11 +1815,7 @@ public override void OnOwnershipTransferred(VRCPlayerApi player)
 
 ## Resources
 
-- [Official UdonSharp Docs](https://udonsharp.docs.vrchat.com/)
-- [VRChat Creator Docs](https://creators.vrchat.com/worlds/udon/)
-- [UdonSharp GitHub Issues](https://github.com/vrchat-community/UdonSharp/issues)
-- [VRChat Forums](https://ask.vrchat.com/) - Q&A, solutions
-- [VRChat Canny](https://feedback.vrchat.com/) - Bug reports, known issues
+See [Official Resources](../SKILL.md#official-resources) in `SKILL.md` for official VRChat Creator Docs, UdonSharp Docs, VRChat Forums, Canny, and `vrchat-community` GitHub repositories. For UdonSharp-specific bug tracking, see [UdonSharp GitHub Issues](https://github.com/vrchat-community/UdonSharp/issues).
 
 ---
 

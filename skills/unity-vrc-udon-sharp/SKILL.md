@@ -266,11 +266,11 @@ Feature introductions by SDK version and upgrade steps are in `references/sdk-mi
 
 | Resource | URL | Contents |
 |----------|-----|----------|
-| VRChat Creators | creators.vrchat.com/worlds/udon/ | Official Udon / SDK documentation |
-| UdonSharp Docs | udonsharp.docs.vrchat.com | UdonSharp API reference |
-| VRChat Forums | ask.vrchat.com | Q&A, solutions |
-| VRChat Canny | feedback.vrchat.com | Bug reports, known issues |
-| GitHub | github.com/vrchat-community | Samples and libraries |
+| VRChat Creators | [creators.vrchat.com/worlds/udon/](https://creators.vrchat.com/worlds/udon/) | Official Udon / SDK documentation |
+| UdonSharp Docs | [udonsharp.docs.vrchat.com](https://udonsharp.docs.vrchat.com/) | UdonSharp API reference |
+| VRChat Forums | [ask.vrchat.com](https://ask.vrchat.com/) | Q&A, solutions |
+| VRChat Canny | [feedback.vrchat.com](https://feedback.vrchat.com/) | Bug reports, known issues |
+| GitHub | [github.com/vrchat-community](https://github.com/vrchat-community) | Samples and libraries |
 
 ## References
 

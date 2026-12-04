@@ -544,9 +544,9 @@ System.Array.Copy(source, dest, 3);
 
 ## GetComponent and SDK Version Notes
 
-### Pre-3.8: Cast Syntax Required
+### Raw UdonBehaviour: Cast Syntax Required
 
-Before SDK 3.8, generic `GetComponent<UdonBehaviour>()` was not exposed:
+Generic `GetComponent<UdonBehaviour>()` is not exposed for the raw `UdonBehaviour` type; use the non-generic cast form:
 
 ```csharp
 // WRONG (all SDK versions for raw UdonBehaviour)
@@ -556,15 +556,15 @@ UdonBehaviour ub = GetComponent<UdonBehaviour>();
 UdonBehaviour ub = (UdonBehaviour)GetComponent(typeof(UdonBehaviour));
 ```
 
-### SDK 3.8+: Generic Works for UdonSharpBehaviour Inheritance
+### Generic GetComponent<T> for UdonSharpBehaviour Types
 
-SDK 3.8 added proper generic `GetComponent<T>()` support for types that inherit from `UdonSharpBehaviour`:
+Generic `GetComponent<T>()` and `GetComponents<T>()` work for direct `UdonSharpBehaviour` subclasses and through inheritance hierarchies (supported since UdonSharp 1.0):
 
 ```csharp
-// CORRECT (SDK 3.8+) - works for direct UdonSharpBehaviour subclasses
+// CORRECT - works for direct UdonSharpBehaviour subclasses
 MyScript script = GetComponent<MyScript>();
 
-// CORRECT (SDK 3.8+) - works through inheritance hierarchy
+// CORRECT - works through inheritance hierarchy
 public class BaseGimmick : UdonSharpBehaviour { }
 public class DerivedGimmick : BaseGimmick { }
 

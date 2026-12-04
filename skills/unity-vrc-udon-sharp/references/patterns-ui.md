@@ -737,7 +737,7 @@ public class ToggleAnimatorBridge : UdonSharpBehaviour
 
 Player preferences (volume, language, UI scale) should persist across rejoin.
 This pattern uses `PlayerObject` (SDK 3.7.4+) with a sentinel value pattern:
-`-1` means "use the world default."
+`-1` means "use the world default." For lightweight key-value per-player settings without a `PlayerObject` prefab, see [persistence.md §Settings Manager](persistence.md#settings-manager).
 
 ```csharp
 using UdonSharp;

@@ -606,7 +606,7 @@ public override void OnPlayerLeft(VRCPlayerApi player)
 
 ### Ownership Arbitration with OnOwnershipRequest
 
-`OnOwnershipRequest` allows the current owner to **accept or reject** ownership transfer requests:
+`OnOwnershipRequest` allows the current owner to **accept or reject** ownership transfer requests (canonical implementation and decision guide; see [events.md §Ownership Request Arbitration](events.md#ownership-request-arbitration) for the event-catalogue summary):
 
 ```csharp
 [UdonSynced] private bool _isProcessingCriticalAction = false; // Shared gate: requester and owner must evaluate identical state.

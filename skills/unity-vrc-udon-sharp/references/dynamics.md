@@ -393,7 +393,7 @@ SDK 3.10.4 exposes world `VRCPhysBoneCollider` configuration fields to Udon, but
 
 ### PhysBone Dependency Sorting (SDK 3.8.0+)
 
-Since SDK 3.8.0, PhysBone components are **automatically sorted based on dependencies**. PhysBone chains with parent-child relationships are evaluated in the correct order, resolving the unstable behavior seen in previous versions.
+Since SDK 3.8.0 (matching client `2025.1.3`), PhysBone and PhysBone Collider components are **automatically sorted based on transform dependencies** (up to a maximum dependency depth of 8 levels). World PhysBones (introduced in SDK 3.10.0) inherit this deterministic parent-before-child evaluation order.
 
 ### Instantiated PhysBones (Caution)
 
@@ -765,6 +765,8 @@ constraint.ApplyConfigurationChanges();
 ## Common Patterns
 
 ### Interactive Button with Feedback
+
+Network-synced physical button that replicates `isPressed` via `[UdonSynced]` and broadcasts actions via `[NetworkCallable]` (with caller validation and receiver-side cooldown). For a lightweight local-only contact button with material feedback and `ContactEnterInfo` inspection without networking, see [patterns-networking.md §Interactive Button](patterns-networking.md#interactive-button).
 
 ```csharp
 using UdonSharp;
