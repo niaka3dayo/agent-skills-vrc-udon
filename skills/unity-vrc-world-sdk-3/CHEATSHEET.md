@@ -340,6 +340,7 @@ OnVideoReady()
 □ Mirror OFF default
 □ Project-defined performance target met on each supported device
 □ No Validation errors
+□ AI Usage selected and, for existing worlds, saved
 ```
 
 ### Upload Procedure
@@ -351,14 +352,19 @@ OnVideoReady()
    - For red/yellow/white Build Panel alerts and Auto Fix side effects,
      see references/build-validation.md
 4. Build & Test (local testing)
-5. Build & Upload
-6. World Settings
+5. World Settings
    - Name / Description
    - Content Warnings
    - Capacity
-7. Upload
+   - AI Usage below Description
+6. Existing world: Save Changes
+7. Build & Publish
 8. Verify on VRChat website
 ```
+
+Uploading a build leaves existing tags unchanged. For editor scripts, save the
+selection with `VRCApi.UpdateWorldInfo` on existing worlds.
+See [AI usage disclosure](references/upload.md#ai-usage-disclosure).
 
 ### Capacity Guidelines
 
@@ -429,6 +435,7 @@ site:github.com/vrchat-community "issue keyword"
 | 3.10.4 | VRCTween, Box-shaped Contacts, Global Avatar PhysBone Colliders, world `VRCPhysBoneCollider` Udon access, Data Container capacity APIs |
 | 3.10.5 | WorldQualitySettings, Pickup Outline Renderers, Pipeline Manager validation; writable VRCQualitySettings and Assembly Version Defines → [UdonSharp Skill](../unity-vrc-udon-sharp/SKILL.md) |
 | 3.10.6 | VRCBillboard, VRCVelocityTracker, VRCPlacementZone, Interact Outline Renderers; constraint source methods and UdonSharp compiler fixes → [UdonSharp Skill](../unity-vrc-udon-sharp/SKILL.md) |
+| 3.10.7 | [AI usage disclosure](references/upload.md#ai-usage-disclosure) before publishing a world, including how to save tags for scripted uploads |
 
 ---
 

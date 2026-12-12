@@ -9,6 +9,7 @@ Complete upload procedure and best practices.
 - [Validation](#validation)
 - [Upload Process](#upload-process)
 - [World Settings](#world-settings)
+- [AI Usage Disclosure](#ai-usage-disclosure)
 - [Content Warnings](#content-warnings)
 - [Capacity Settings](#capacity-settings)
 - [Post-Upload](#post-upload)
@@ -50,6 +51,7 @@ Complete upload procedure and best practices.
   □ No copyright-infringing content
   □ No terms-of-service violating content
   □ Content Warnings set
+  □ AI Usage selected and, for existing worlds, saved
 ```
 
 ### Recommended Checks
@@ -137,7 +139,7 @@ side-effect checks, use the SDK-backed catalog:
 
 | Build Panel color | SDK source level | Build consequence | Required response |
 |---|---|---|---|
-| Red | `OnGUIError` | Blocks Build & Test / Build & Upload | Resolve before building |
+| Red | `OnGUIError` | Blocks Build & Test / Build & Publish | Resolve before building |
 | Yellow | `OnGUIWarning` | Does not block solely by color, but can indicate runtime or compatibility issues | Explain impact and use the safest targeted fix |
 | White / info | `OnGUIInformation` | Does not block; often quality/readability guidance | Explain and offer guarded fixes when actionable |
 
@@ -177,26 +179,13 @@ Common high-risk examples:
 
 ```text
 1. Confirm no Validation errors
-
 2. VRChat SDK > Show Control Panel
-
 3. Builder tab
-
-4. Click "Build and Upload" button
-
-5. For first upload:
-   - Enter World Name
-   - Enter Description
-   - Set Content Warnings
-   - Set Capacity
-
-6. For updates:
-   - Review changes
-   - Modify settings as needed
-
-7. Click "Upload"
-
-8. Wait for upload to complete
+4. Set or review the world name, thumbnail, description, content warnings and capacity
+5. Select AI Usage below the description
+6. For an existing world, click "Save Changes" and wait for the save to finish
+7. Select the target platform(s) and click "Build & Publish" or "Multi-Platform Build & Publish"
+8. Wait for the upload to complete
 ```
 
 ### Blueprint ID
@@ -247,6 +236,7 @@ Recommended specifications:
 |---------|-------------|----------------|
 | Name | World name | Easy to search |
 | Description | Description text | List features and notes |
+| AI Usage | Required for online publishing | [Choose the applicable options](#ai-usage-disclosure) |
 | Tags | Tags | Select appropriate tags |
 | Release Status | Publication status | Private → Public |
 
@@ -268,6 +258,46 @@ Public:
 - Everyone can access
 - Appears in search results
 ```
+
+---
+
+## AI Usage Disclosure
+
+In the SDK Control Panel, find **AI Usage** below the world description.
+Choose all applicable options, or **No AI** if you used no generative AI.
+Local **Build & Test** skips this check.
+
+| Option | World tag | Examples |
+|---|---|---|
+| AI Assets | `ai_assets` | Generated visuals or audio, including thumbnails |
+| AI Code | `ai_code` | AI-assisted UdonSharp scripts or shaders |
+| Other AI | `ai_other` | AI-assisted translation or testing, AI-generated editor tools |
+| No AI | `ai_none` | No generative AI used to create the world |
+
+**AI Usage Details** is optional (up to 512 characters). Selecting **No AI**
+clears the other selections, erases the details and hides the field.
+
+For **existing worlds**, select **Save Changes** before **Build & Publish**.
+The panel blocks publishing if no selection is saved or the AI tags have changed
+since the last save. A new build updates the bundle and leaves world tags unchanged.
+
+### Scripted uploads
+
+For editor scripts using `IVRCSdkWorldBuilderApi.BuildAndUpload` or
+`UploadLastBuild`, choose the workflow by world ID.
+
+- For a **new world**, add the applicable tags to `VRCWorld.Tags`. Set
+  `VRCWorld.AiDisclosure` for optional details.
+- For an **existing world**, start from the current world metadata, preserve unrelated
+  tags and fields, and replace the AI selection. Await
+  `VRCApi.UpdateWorldInfo(world.ID, world)` before uploading. The builder
+  fetches the saved tags by ID, so changing the local list alone has no effect.
+  If that lookup fails, the current SDK logs an error and skips the check.
+
+On the [verified SDK](../SKILL.md#sdk-versions), a missing selection logs a warning
+and the scripted upload continues. Combining `ai_none` with another **AI usage**
+tag fails with `AiUsageException`. The [official disclosure guide](https://creators.vrchat.com/worlds/ai-usage-disclosure/)
+says missing selections will also fail from SDK 3.11.0 onward.
 
 ---
 
@@ -427,6 +457,7 @@ On the VRChat website:
 | "File too large" | Size exceeded | Reduce assets |
 | "Not logged in" | Not logged in | Log in via SDK Panel |
 | "Validation failed" | Validation error | Fix errors |
+| "Please save your AI usage changes before uploading" | AI tags differ from the saved world | [Save Changes](#ai-usage-disclosure) before publishing |
 
 ### Common Problems
 
@@ -478,6 +509,7 @@ Solution:
 ```text
 □ No errors in Console
 □ All Validations pass
+□ AI Usage selected and, for existing worlds, saved
 □ Blueprint ID is correct
 □ Logged in
 □ Stable network connection
@@ -495,12 +527,12 @@ Procedure:
 
 1. Build for PC
    - Platform: Windows
-   - Build & Upload
+   - Build & Publish
 
 2. Build for Quest
    - Switch Platform to Android
    - Apply Quest optimizations
-   - Build & Upload (same Blueprint ID)
+   - Build & Publish (same Blueprint ID)
 
 3. Verify on both platforms
 
@@ -517,7 +549,7 @@ Settings:
 
 1. Platform: Android
 2. Apply Quest optimizations
-3. Build & Upload
+3. Build & Publish
 
 Notes:
 - PC users cannot access
@@ -536,6 +568,7 @@ Notes:
 □ Validation passed
 □ Build & Test verified
 □ Content Warnings set
+□ AI Usage selected and, for existing worlds, saved
 □ Upload
 ```
 
@@ -546,7 +579,7 @@ VRChat SDK > Show Control Panel
 
 Builder tab:
 - Build & Test
-- Build & Upload
+- Build & Publish
 - Validations
 
 Content Manager tab:

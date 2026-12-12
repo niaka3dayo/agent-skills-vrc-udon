@@ -1,7 +1,7 @@
 [English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [한국어](README.ko.md)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/VRChat_SDK-3.10.6-00b4d8?style=for-the-badge" alt="VRChat SDK" />
+  <img src="https://img.shields.io/badge/VRChat_SDK-3.10.7-00b4d8?style=for-the-badge" alt="VRChat SDK" />
   <img src="https://img.shields.io/badge/UdonSharp-C%23_%E2%86%92_Udon-5C2D91?style=for-the-badge&logo=csharp&logoColor=white" alt="UdonSharp" />
   <img src="https://img.shields.io/badge/AI_Agent-Skills_%26_Rules-ff6b35?style=for-the-badge" alt="Agent Skills" />
   <img src="https://img.shields.io/github/license/niaka3dayo/agent-skills-vrc-udon?style=for-the-badge" alt="授權條款" />
@@ -156,7 +156,7 @@ UdonSharp 腳本核心技能。涵蓋編譯限制、網路、事件與範本。
 | **效能** | FPS 目標、Quest/Android 限制、最佳化檢查清單 |
 | **光照** | 烘焙光照最佳實踐 |
 | **音訊/視訊** | 空間音訊、影片播放器選擇（AVPro vs Unity） |
-| **上傳** | 建置與上傳流程、上傳前檢查清單 |
+| **上傳** | 上傳前檢查清單、AI 使用情況揭露、建置與發布流程 |
 
 ---
 
@@ -244,11 +244,11 @@ Codex 使用 `apply_patch` 編輯檔案，傳給掛鉤的是修補內容而不�
 
 ## SDK 版本
 
-**目前支援 / 最後驗證**：VRChat SDK 3.10.6
+**目前支援 / 最後驗證**：VRChat SDK 3.10.7
 
-從 v4.0.0 起，本專案只支援最新的穩定版 SDK；只有在本儲存庫完成驗證後，支援目標才會切換到新的穩定版本。目前最後驗證的目標是 3.10.6。
+從 v4.0.0 起，本專案只支援最新的穩定版 SDK；只有在本儲存庫完成驗證後，支援目標才會切換到新的穩定版本。目前最後驗證的目標是 3.10.7。
 
-下表保留了方便移轉參考的功能導入歷史。SDK 3.7.1-3.10.5的項目僅供歷史參考，不是本 Skill 的支援或驗證目標。這是本 Skill 的支援界線，不代表 VRChat 自身的 SDK 政策。
+下表保留了方便移轉參考的功能導入歷史。SDK 3.7.1-3.10.6的項目僅供歷史參考，不是本 Skill 的支援或驗證目標。這是本 Skill 的支援界線，不代表 VRChat 自身的 SDK 政策。
 
 | SDK 版本 | 主要功能 | 狀態 |
 |:--------:|:---------|:----:|
@@ -264,7 +264,8 @@ Codex 使用 `apply_patch` 編輯檔案，傳給掛鉤的是修補內容而不�
 | **3.10.3** | `VRCPlayerApi.isVRCPlus`、VRCRaycast（頭像）、Mirror 渲染順序修正 | 歷史 |
 | **3.10.4** | VRCTween、Box 形 Contacts、Global Avatar PhysBone Colliders、世界 `VRCPhysBoneCollider` Udon 存取、DataList/DataDictionary 容量 API | 歷史 |
 | **3.10.5** | WorldQualitySettings、VRCQualitySettings 寫入、Assembly Version Defines、Pickup Outline Renderers、Pipeline Manager 驗證 | 歷史 |
-| **3.10.6** | VRCBillboard、VRCVelocityTracker、VRCPlacementZone、Constraint source 操作方法與 Smoothing Factor、Interact Outline Renderers、UdonSharp 列舉比較與具名引數修正 | 目前支援 / 最後驗證 |
+| **3.10.6** | VRCBillboard、VRCVelocityTracker、VRCPlacementZone、Constraint source 操作方法與 Smoothing Factor、Interact Outline Renderers、UdonSharp 列舉比較與具名引數修正 | 歷史 |
+| **3.10.7** | 上傳世界時須揭露 AI 使用情況。更新既有世界時，發布前請按「Save Changes」儲存所選項目。 | 目前支援 / 最後驗證 |
 
 > **注意**：發佈前，請確認專案使用的是 VRChat 目前支援的 SDK 版本。
 
@@ -325,7 +326,7 @@ Codex 使用 `apply_patch` 編輯檔案，傳給掛鉤的是修補內容而不�
 - 內容以**「現狀」**提供，不附帶任何保證。請參閱 [LICENSE](LICENSE)。
 - 這是一個個人專案。**可能存在錯誤、過時資訊或不完整的內容。** 請務必與 [VRChat 官方文件](https://creators.vrchat.com/) 進行核對。
 - 作者不對本儲存庫造成的問題承擔任何責任（建置錯誤、上傳被拒絕、非預期的世界行為等）。
-- 目前支援的 SDK 僅限最後驗證過的 3.10.6。較舊版本的項目只是移轉歷史資訊，不承諾對這些 SDK 進行驗證或修正。VRChat 發布新版本時，行為可能會有所變更。
+- 目前支援的 SDK 僅限最後驗證過的 3.10.7。較舊版本的項目只是移轉歷史資訊，不承諾對這些 SDK 進行驗證或修正。VRChat 發布新版本時，行為可能會有所變更。
 
 ### AI 輔助建立
 

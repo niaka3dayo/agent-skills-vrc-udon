@@ -54,6 +54,13 @@ Before using the setup buttons in a mature project, check
 [build-validation.md](build-validation.md#layer-and-collision-setup): layer
 setup can move custom layers and requires layer-mask review.
 
+### Build & Test works but publishing asks about AI usage
+
+Select **AI Usage** below the world description. For an existing world, click
+**Save Changes** even if the options already look correct locally. A build
+does not update the tags. If an upload script still warns, check the
+[saved world metadata](upload.md#scripted-uploads).
+
 ### World not found after upload
 
 **Symptom**: Upload succeeded but world doesn't appear
@@ -87,7 +94,7 @@ setup can move custom layers and requires layer-mask review.
 
 If the cancellation came from SDK Validations, copy the exact red/yellow/white
 message and match it in
-[build-validation.md](build-validation.md#sdk-3106-world-alert-catalog).
+[build-validation.md](build-validation.md#sdk-3107-world-alert-catalog).
 
 ### "Unsupported component" warnings
 
@@ -506,7 +513,7 @@ VRChat SDK > Show Control Panel
 Builder tab > Validations section
 - Auto-fixable issues have buttons for fixing
 - Follow instructions for manual fixes
-- For exact SDK 3.10.6 red/yellow/white alert meanings and Auto Fix side effects,
+- For exact red/yellow/white alert meanings and Auto Fix side effects,
   use references/build-validation.md
 
 ```

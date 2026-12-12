@@ -146,8 +146,8 @@ for path in "$UDON_DIR/SKILL.md" "$README_EN" "$README_JA" "$README_KO" \
     fi
 done
 
-# Current support declarations must agree on the sole active SDK 3.10.6 target.
-require_text "$CONTRIBUTING" "**Active and verified target**: SDK 3.10.6"
+# Current support declarations must agree on the sole active SDK 3.10.7 target.
+require_text "$CONTRIBUTING" "**Active and verified target**: SDK 3.10.7"
 
 # Historical, version-specific evidence must not be rewritten as current coverage.
 require_text "$API_REF" "observed in the SDK 3.10.3 Udon wrapper symbols"
