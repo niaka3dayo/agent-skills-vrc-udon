@@ -1,7 +1,7 @@
 ---
 name: unity-vrc-udon-sharp
 description: >-
-    Rules and references for VRChat UdonSharp on SDK 3.10.6, the active and verified target.
+    Rules and references for VRChat UdonSharp on SDK 3.10.7, the active and verified target.
     UdonSharp compiles only a subset of C#, and its networking fails without an error, so load
     this skill before writing, reviewing, debugging, or migrating any UdonSharp or UdonBehaviour
     code, even a short script. Covers synced runtime state and ownership, NetworkCallable events,
@@ -14,7 +14,7 @@ description: >-
 license: MIT
 metadata:
     author: niaka3dayo
-    version: "4.3.2"
+    version: "4.4.0"
     tags: vrchat, udonsharp, udon, networking, sync, persistence, dynamics, asmdef, vpm, assembly-definition
 ---
 
@@ -254,13 +254,15 @@ Keep private data and raw transcripts out of any note.
 
 ## SDK Versions
 
-**Active support / last verified**: SDK 3.10.6
+**Active support / last verified**: SDK 3.10.7
 
 From v4.0.0 onward, the policy is latest stable SDK only; support moves to a new stable release only after this repository verifies it. A new stable release is not supported automatically.
 
 Generated examples target the active SDK unless a reference marks a historical migration case. Other SDK versions named in this Skill record when a feature was introduced; they are not active support or validation targets. This is the Skill's support boundary, not a statement about VRChat's own SDK policy.
 
 Feature introductions by SDK version and upgrade steps are in `references/sdk-migration.md`. Check the matching release notes before relying on a version-specific API or migration step.
+
+The latest change affects [AI usage disclosure for world uploads](../unity-vrc-world-sdk-3/references/upload.md#ai-usage-disclosure) in the editor. The Udon wrapper signatures are unchanged from 3.10.6.
 
 ## Official Resources
 

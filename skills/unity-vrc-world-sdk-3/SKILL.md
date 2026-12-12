@@ -2,7 +2,7 @@
 name: unity-vrc-world-sdk-3
 description: >
     Scene, component, and upload guidance for VRChat World SDK 3. Active support /
-    last verified: SDK 3.10.6. VRChat changes Unity behaviour in ways the editor does not show
+    last verified: SDK 3.10.7. VRChat changes Unity behaviour in ways the editor does not show
     (reserved layers, runtime layer names, Android limits, Build Panel validation), so load
     this skill before setting up or reviewing a VRChat world scene, even for one component.
     Covers VRC SDK component placement and Inspector setup (VRC_SceneDescriptor, VRC_Pickup,
@@ -16,7 +16,7 @@ description: >
 license: MIT
 metadata:
     author: niaka3dayo
-    version: "4.3.2"
+    version: "4.4.0"
     tags: vrchat, world-sdk, scene-setup, optimization, components, upload, sdk-validation, build-panel
 ---
 
@@ -122,7 +122,7 @@ Quest required? → Yes
 
 ## SDK Versions
 
-**Active support / last verified**: SDK 3.10.6
+**Active support / last verified**: SDK 3.10.7
 
 From v4.0.0 onward, the policy is latest stable SDK only; support moves to a new stable release only after this repository verifies it. A new stable release is not supported automatically.
 
@@ -368,9 +368,10 @@ When preserving an existing `AudioSource`, keep `volume`, `spatialBlend`, `rollo
    └── Supports multi-client testing
 
 3. Upload
-   └── "Build and Upload"
-   └── Set Content Warnings
-   └── Set Capacity
+   └── Set Content Warnings and Capacity
+   └── Select AI Usage below Description
+   └── Existing world: Save Changes before publishing
+   └── Build & Publish
 
 4. Publish settings
    └── Configure public/private on the VRChat website
@@ -389,9 +390,11 @@ When preserving an existing `AudioSource`, keep `volume`, `spatialBlend`, `rollo
 □ No Validation errors
 □ Content Warnings set
 □ Capacity set
+□ AI Usage selected and, for existing worlds, saved
 ```
 
-**MANDATORY READ** [`references/upload.md`](references/upload.md) before running Build & Upload. Verify all pre-upload checklist items first.
+**MANDATORY READ** [`references/upload.md`](references/upload.md) before publishing. Verify all pre-upload checklist items first.
+For scripted uploads, check [AI usage disclosure](references/upload.md#ai-usage-disclosure). Uploading a build leaves existing world tags unchanged.
 **MANDATORY READ** [`references/build-validation.md`](references/build-validation.md) when the user asks about SDK Build Panel validation, red/yellow/white warnings, Auto Fix, or a copied validation message.
 **Do NOT Load**: `references/audio-video.md`, `references/lighting.md`.
 
@@ -460,7 +463,7 @@ Starter templates for common SDK component patterns. Repository checks cover sta
 | `references/performance.md` | Performance optimization |
 | `references/lighting.md` | Lighting settings |
 | `references/audio-video.md` | Audio & video |
-| `references/build-validation.md` | SDK 3.10.6 Build Panel red/yellow/white validation alert catalog, safe fixes, Auto Fix side effects |
-| `references/upload.md` | Upload procedure |
+| `references/build-validation.md` | Build Panel red/yellow/white validation alert catalog, safe fixes, Auto Fix side effects |
+| `references/upload.md` | Upload procedure, AI usage disclosure and scripted uploads |
 | `references/troubleshooting.md` | Troubleshooting guide |
 | `CHEATSHEET.md` | Quick reference |
