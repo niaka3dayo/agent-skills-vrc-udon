@@ -223,3 +223,36 @@ byte-identical to them. Sources: [release notes](https://creators.vrchat.com/rel
 | Face tracking, expression parameters, VRCRaycast 1.1, Contact Advanced Parameters / Material Contacts | Avatar, animator, or shader scope. | `skip` — outside both distributed Skills. |
 | `AttachTransformToBone` / `DetachTransformFromBone`, friend APIs, voice rework | Absent from final 3.10.6 artifacts. | `skip` — continue monitoring in #370. |
 | `ActivateConstraint` / `ZeroConstraint` | Already listed in the 3.10.3 "Notable skips (documented)" section. | `skip` unchanged. |
+
+## Audit: SDK 3.10.7
+
+The [stable release](https://github.com/vrchat/packages/releases/tag/3.10.7)
+was published on 2026-12-11 UTC. Both Base and Worlds ZIPs matched the
+[package index](https://vrchat.github.io/packages/index.json) SHA-256 values
+for both 3.10.6 and 3.10.7 (`da629dd08857…` Base and `be95c256bd98…` Worlds
+for 3.10.7). Worlds requires the matching Base version and Unity 2022.3.
+
+- **Udon — no new candidates.** Against the same skills at `3fd3f45`, both
+  wrapper DLLs yielded identical census, diff and refine results. All 85
+  non-array VRC extern types and 2,679 type/signature pairs match. Tier 1
+  has 40 types (28 with missing verbs), Tier 2 has 29. The wrapper DLL hashes
+  differ. The previous decisions stand, including the exclusion of beta APIs.
+- **World uploads — included.** The [release notes](https://creators.vrchat.com/releases/release-3-10-7/)
+  and [disclosure guide](https://creators.vrchat.com/worlds/ai-usage-disclosure/)
+  match the normal paths in `VRCSdkControlPanelWorldBuilder.cs` (2689–2709,
+  3154–3188). The panel checks saved AI tags for an existing world.
+  `VerifyAiUsageSelection` fetches fresh tags by ID. A missing selection
+  warns and returns, while conflicting AI tags throw `AiUsageException`.
+  On a failed lookup the check logs an error and returns, and later legs of
+  a multi-platform build skip it. `VRCApi.UpdateWorldInfo` sends tags and
+  disclosure, while `UpdateWorldBundle` sends neither. These distinctions
+  belong in the upload guide. The 3.11.0 rule is documentation only.
+- **Build Panel — refreshed.** The world builder still has 8/22/5
+  `OnGUIError`/`OnGUIWarning`/`OnGUIInformation` calls. All 36 existing
+  builder citations map to identical source text at shifted lines.
+  AI Usage gates online publishing separately from scene validation.
+- **Skip** the internal analytics event and outcome enum in both VRCCore
+  assemblies. They add no Udon entry point or creator action.
+
+Evidence is limited to shipped binaries, editor source and documentation.
+No Unity, ClientSim, VRChat client or live upload test was run.

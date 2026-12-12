@@ -13,6 +13,7 @@ Skill's boundary, not a claim about VRChat's own SDK policy.
 - [Version markers](#version-markers)
 - [Upcoming: Social Hooks (announced 2026-11-05, not in a stable SDK)](#upcoming-social-hooks-announced-2026-11-05-not-in-a-stable-sdk)
 - [Upcoming: Extra World Voice Controls (announced 2026-12-03, experimental, not in a stable SDK)](#upcoming-extra-world-voice-controls-announced-2026-12-03-experimental-not-in-a-stable-sdk)
+- [SDK 3.10.7 migration](#sdk-3107-migration)
 - [SDK 3.10.6 migration](#sdk-3106-migration)
 - [Beta track: Unity 6 SDK (3.11.0-beta.2, open beta since 2026-11-19)](#beta-track-unity-6-sdk-3110-beta2-open-beta-since-2026-11-19)
 - [SDK 3.10.5 migration](#sdk-3105-migration)
@@ -39,6 +40,7 @@ Skill's boundary, not a claim about VRChat's own SDK policy.
 | 3.10.4 | VRCTween, Box-shaped Contacts, Global Avatar PhysBone Colliders, world `VRCPhysBoneCollider` Udon access, DataList/DataDictionary custom capacity, `DataDictionary.EnsureCapacity`, `UdonSharpBehaviour` implements `IUdonEventReceiver` and accepts direct receiver `this` |
 | 3.10.5 | WorldQualitySettings, writable VRCQualitySettings, Assembly Version Defines, Pickup Outline Renderers, Pipeline Manager validation |
 | 3.10.6 | `VRCBillboard`, `VRCVelocityTracker`, `VRCPlacementZone`, constraint source methods and `SmoothingFactor`, Interact Outline Renderers, UdonSharp enum-comparison and named-argument fixes |
+| 3.10.7 | [AI usage disclosure for world uploads](#sdk-3107-migration) in the SDK Control Panel and editor scripts |
 
 ## Version markers
 
@@ -57,6 +59,17 @@ The 5 November 2026 Developer Update announced Social Hooks for Udon: `SocialHoo
 ## Upcoming: Extra World Voice Controls (announced 2026-12-03, experimental, not in a stable SDK)
 
 The 3 December 2026 Developer Update announced that VRChat is experimenting with extra world-side controls over player voices. The capabilities under consideration are (1) reading microphone loudness, (2) overriding the voice low-pass filter from the world, and (3) changing voice spatial blend (3D/2D). Everything described is experimental, subject to change, and not guaranteed to ship. While the [active SDK target](../SKILL.md#sdk-versions) already allows toggling the distance-based voice low-pass filter on or off, none of these newly announced experimental controls exist in the active SDK target; do not generate code that relies on them.
+
+## SDK 3.10.7 migration
+
+Update Base and Worlds together. Stay on [Unity 2022.3.22f1](https://creators.vrchat.com/sdk/upgrade/current-unity-version/).
+The [3.10.7 release](https://creators.vrchat.com/releases/release-3-10-7/) changes the editor upload flow.
+The shipped VRC Udon wrapper exposes the same method signatures as 3.10.6.
+
+For AI-assisted scripts or shaders, select **AI Code** under **AI Usage**.
+On an existing world, use **Save Changes** before publishing. For scripted uploads,
+see [AI usage disclosure](../../unity-vrc-world-sdk-3/references/upload.md#ai-usage-disclosure)
+in the World SDK skill. These APIs run in the Unity editor.
 
 ## SDK 3.10.6 migration
 
