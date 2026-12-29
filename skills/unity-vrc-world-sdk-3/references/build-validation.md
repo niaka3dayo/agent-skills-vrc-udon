@@ -16,12 +16,13 @@ about VRChat SDK validation, red/yellow/white warnings, Build Panel alerts,
 ## Scope and evidence
 
 - **Last verified SDK**: VRChat Worlds SDK `3.10.7` and Base SDK `3.10.7`.
-- **Primary source files**:
+- **Primary source files** *(SDK reference provenance paths verified when authoring this catalog; do not expect them inside a user's workspace unless inspecting a local Unity SDK project)*:
   - `Packages/com.vrchat.worlds/Editor/VRCSDK/SDK3/VRCSdkControlPanelWorldBuilder.cs`
   - `Packages/com.vrchat.worlds/Editor/VRCSDK/SDK3/VRCWorldPostBuildValidator.cs`
   - `Packages/com.vrchat.base/Editor/VRCSDK/Dependencies/VRChat/ControlPanel/VRCSdkControlPanelBuilder.cs`
   - `Packages/com.vrchat.base/Runtime/VRCSDK/Dependencies/VRChat/Scripts/Validation/WorldValidation.cs`
   - `Packages/com.vrchat.base/Editor/VRCSDK/Dependencies/VRChat/Components/AutoAddSpatialAudioComponents.cs`
+  - `Packages/com.vrchat.base/Runtime/VRCSDK/Dependencies/VRChat/Scripts/AudioManagerSettings.cs`
 - **Build gating**: SDK 3.10.7 blocks the world build on `OnGUIError` entries.
   `OnGUIWarning` and `OnGUIInformation` entries are still shown in the Build
   Panel but are not red build blockers by themselves.
@@ -108,8 +109,8 @@ When answering a validation question:
 | Too many PhysBones/PhysBone Colliders | `This scene contains a total of ... PhysBones and PhysBone Colliders...` | Combined PhysBone and PhysBone Collider count exceeds the client active world cap. | Reduce active world PhysBone/Collider count or split/disable optional interactions. | No. | The constant value comes from SDK runtime code; verify against current SDK when updating. | `VRCSdkControlPanelWorldBuilder.cs:605-613` |
 | Too many Contacts | `This scene contains ... Contacts...` | Contact component count exceeds the client active world cap. | Reduce active Contacts or design fewer broad contact zones. | No. | Prefer fewer intentional contact volumes over many overlapping sensors. | `VRCSdkControlPanelWorldBuilder.cs:605-618` |
 | Deprecated ONSP audio source | `Found audio source(s) using ONSP, this is deprecated...` | An `AudioSource` has an `ONSPAudioSource`. | Convert to `VRC_SpatialAudioSource` and verify audible range/loudness. | Yes; copies ONSP Gain/Near/Far/spatialization fields to VRC spatial audio and removes ONSP. | Listen in Build & Test; component replacement can alter spatial audio behavior. | `VRCSdkControlPanelWorldBuilder.cs:620-634`; `AutoAddSpatialAudioComponents.cs:126-154` |
-| Missing `VRC_SpatialAudioSource` on 3D audio | `Found 3D audio source with no VRC Spatial Audio component...` | A non-2D `AudioSource` lacks `VRC_SpatialAudioSource`. | Add `VRC_SpatialAudioSource` deliberately. For warning-only additions, preserve `AudioSource` volume, rolloff, max distance, and custom curves; use Gain `0 dB`; match Far to the existing audible range. | Yes; adds component with SDK defaults. | Do not blindly use SDK defaults: they may change intended loudness/range. | `VRCSdkControlPanelWorldBuilder.cs:637-653`; `AutoAddSpatialAudioComponents.cs:198-220` |
-| Missing disabled `VRC_SpatialAudioSource` on 2D audio | `Found 2D audio source with no VRC Spatial Audio component...` | A 2D/global `AudioSource` lacks `VRC_SpatialAudioSource`. | Add the companion component with `Enable Spatialization` off and Gain `0 dB`; keep 2D/global intent. | Yes; adds component and keeps spatialization disabled for 2D-like curves. | Do not force `spatialBlend = 1` unless the user wants 3D audio. | `VRCSdkControlPanelWorldBuilder.cs:637-653`; `AutoAddSpatialAudioComponents.cs:198-220` |
+| Missing `VRC_SpatialAudioSource` on 3D audio | `Found 3D audio source with no VRC Spatial Audio component...` | A non-2D `AudioSource` lacks `VRC_SpatialAudioSource`. | Add `VRC_SpatialAudioSource` deliberately. For warning-only additions, preserve `AudioSource` volume, rolloff, max distance, and custom curves; use Gain `0 dB`; enable `Use AudioSource Volume Curve` for tuned 3D rolloff; match Far to the existing audible range. | Yes; sets `Gain = 10 dB`, `Near = 0 m`, `Far = 80 m` (world) / `40 m` (avatar), `UseAudioSourceVolumeCurve = false`. | Do not blindly use Auto Fix on tuned 3D audio: `UseAudioSourceVolumeCurve = false` disables using the authored `AudioSource` volume curve at runtime, and `Gain = 10 dB` / `Far = 80 m` can alter intended loudness and audible range. | `VRCSdkControlPanelWorldBuilder.cs:637-653`; `AutoAddSpatialAudioComponents.cs:194-229`; `AudioManagerSettings.cs:12-18` |
+| Missing disabled `VRC_SpatialAudioSource` on 2D audio | `Found 2D audio source with no VRC Spatial Audio component...` | A 2D/global `AudioSource` lacks `VRC_SpatialAudioSource`. | Add the companion component with `Enable Spatialization` off and Gain `0 dB`; keep 2D/global intent. | Yes; sets `Gain = 10 dB`, `Near = 0 m`, `Far = 80 m` (world) / `40 m` (avatar), `UseAudioSourceVolumeCurve = false`, and keeps `EnableSpatialization = false` for 2D-like curves. | Do not force `spatialBlend = 1` unless the user wants 3D audio, and check loudness because Auto Fix sets `Gain = 10 dB`. | `VRCSdkControlPanelWorldBuilder.cs:637-653`; `AutoAddSpatialAudioComponents.cs:194-229`; `AudioManagerSettings.cs:12-18` |
 | Substance materials | `One or more scene objects have Substance materials...` | SDK detects Substance materials in the scene. | Bake Substances to regular materials. | No; Select affected objects. | Keep original Substance sources outside the upload scene if needed. | `VRCSdkControlPanelWorldBuilder.cs:657-662` |
 | Reference Camera TAA | `The Reference Camera has a Post-process Layer component that uses Temporal Anti-Aliasing...` | Reference Camera Post-process Layer uses TAA. | Select another anti-aliasing mode for that camera. | Yes; sets anti-aliasing to None. | Confirm PC/Quest visual quality after the change. | `VRCSdkControlPanelWorldBuilder.cs:665-679` |
 | AssetBundle over size limit | Dynamic message from `GetAssetBundleOverSizeLimitMessageSDKWarning(...)` | Compressed or uncompressed world bundle exceeds SDK size checks. | Reduce asset size: textures, meshes, audio, videos, baked data, or platform-specific variants. | No. | Requires profiling; do not delete assets blindly. | `VRCSdkControlPanelWorldBuilder.cs:682-697` |
@@ -134,10 +135,24 @@ When answering a validation question:
 
 ### AudioSource and `VRC_SpatialAudioSource`
 
-The SDK Auto Fix for bare `AudioSource` adds `VRC_SpatialAudioSource` with SDK
-room/avatar defaults. That is useful for clearing the warning, but it can make
-an existing sound louder or audible at a different distance than the author
-intended.
+The SDK Auto Fix (`AutoAddSpatialAudioComponents.AddVRCSpatialToBareAudioSource`,
+`AutoAddSpatialAudioComponents.cs:194-229` and `AudioManagerSettings.cs:12-18`)
+adds `VRC_SpatialAudioSource` with these exact defaults:
+
+- **World (non-avatar) `AudioSource`**: `Gain = 10 dB` (`RoomAudioGain`),
+  `Near = 0 m`, `Far = 80 m` (`RoomAudioMaxRange`; avatar sources use
+  `AvatarAudioMaxRange = 40 m`), and `UseAudioSourceVolumeCurve = false`.
+- **`EnableSpatialization`**: `true` if the `SpatialBlend` curve has any key
+  with a non-zero value or `inTangent`, otherwise `false`.
+
+Auto Fix does not modify the `AudioSource` component's stored curve, but
+setting `UseAudioSourceVolumeCurve = false` causes `VRC_SpatialAudioSource` to
+use inverse-square Near/Far falloff at runtime instead of the authored
+`AudioSource` volume curve (per official `VRC_SpatialAudioSource` docs), and
+the `10 dB` gain / `80 m` range can make an existing world sound louder or
+audible at a different distance than intended. See
+[audio-video.md](audio-video.md#vrc_spatialaudiosource) for the full
+safe-preserve setup table.
 
 For warning-only additions:
 

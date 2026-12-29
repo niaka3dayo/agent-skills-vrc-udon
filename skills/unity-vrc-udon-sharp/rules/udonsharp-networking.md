@@ -136,6 +136,7 @@ Caller authorization and receiver ownership are separate checks: authorize `Netw
 - Prefix local-only public event targets and helpers with an underscore and do not add `[NetworkCallable]`.
 - Treat every network parameter, including a claimed `playerId` or display name, as caller-controlled data. Never use it for authorization.
 - In a network entry point, require `NetworkCalling.InNetworkCall`, read `NetworkCalling.CallingPlayer`, validate it, and apply an explicit session policy owned by the world.
+- For an owner-only action that must run on every client (`NetworkEventTarget.All`), guard the local initiator with `if (NetworkCalling.InNetworkCall) return;` and `if (!Networking.IsOwner(gameObject)) return;`, and still verify `NetworkCalling.InNetworkCall`, `NetworkCalling.CallingPlayer`, and `caller.playerId == owner.playerId` inside the `[NetworkCallable]` receiver on every client so non-owners cannot forge the broadcast.
 
 > **Official warning:** Instance master is for gameplay/session arbitration, not security or access control. Do not use `isMaster` as an authorization boundary. Prefer an object-owner policy or an owner-controlled synced role/turn field.
 
