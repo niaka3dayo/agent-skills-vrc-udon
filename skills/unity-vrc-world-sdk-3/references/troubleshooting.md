@@ -601,6 +601,13 @@ Fix: Set Canvas > Render Mode to World Space before adding VRC_UIShape.
 
 ```
 
+Also check that the Canvas and its children are on the **Default** layer (not
+**UI**), `Graphic Raycaster` is attached, and the scene has an `EventSystem`.
+If UI elements or a `ScrollRect` move or scroll when walking or moving a
+joystick, set **Navigation** to **None** on UI elements and **Scroll
+Sensitivity** to **0** on every `ScrollRect` — see
+[components.md §VRC_UIShape](components.md#vrc_uishape).
+
 ---
 
 ## Quick Reference: Error → Solution
@@ -618,6 +625,10 @@ Fix: Set Canvas > Render Mode to World Space before adding VRC_UIShape.
 | Doesn't work on Quest | Use Mobile shaders |
 | Late Joiner sync | Apply in OnDeserialization |
 | SDK Build Panel warning | Match exact message in `build-validation.md` |
+| Raycast / `NameToLayer` works in Editor/ClientSim, fails in VRChat | User layers 22-31 are renamed to `user0`-`user9` at runtime; use numeric layer indices (`22`), bitmasks (`1 << 22` for raycasts), or a serialized `LayerMask` — see [layers.md](layers.md#user-layers-22-31) |
+| UI moves or scrolls when walking / moving joystick | Set UI `Navigation` to `None` and `ScrollRect` `Scroll Sensitivity` to `0` — see [components.md §VRC_UIShape](components.md#vrc_uishape) |
+| Non-owner `VRCObjectSync` loses `isKinematic` / `useGravity` after enable or join | Can be overwritten ~3 frames after enable before first sync; re-apply after a delay on non-owners — see [components.md](components.md#non-owner-iskinematic-and-usegravity-overwrite-before-first-sync) |
+| Previous `.vrcw` from another Unity project deleted after a world build | Verified (SDK 3.10.7, PC desktop): `VRCWorldAssetExporter` targets `VRC_SdkBuilder.VRCPath` and `SessionState` `previousBuildingAssetBundlePath` (copied from shared `EditorPrefs`) for deletion — see [upload.md](upload.md#build-output-cleanup-across-projects) |
 
 ---
 

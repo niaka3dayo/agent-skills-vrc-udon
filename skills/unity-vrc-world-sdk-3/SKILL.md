@@ -16,7 +16,7 @@ description: >
 license: MIT
 metadata:
     author: niaka3dayo
-    version: "4.4.0"
+    version: "4.4.1"
     tags: vrchat, world-sdk, scene-setup, optimization, components, upload, sdk-validation, build-panel
 ---
 
@@ -39,6 +39,28 @@ metadata:
 
 ---
 
+## Reference Loading Guide
+
+Load only what the task requires. When a request spans several rows, load every MANDATORY READ those rows list; a Do NOT Load entry never overrides another matching row's MANDATORY READ.
+
+Every reference starts with a Table of Contents; read only the sections the task needs rather than dumping whole large files (`components.md`, `build-validation.md`, `troubleshooting.md`).
+
+| Task | MANDATORY READ | Optional | Do NOT Load | Load Rationale |
+|------|---------------|----------|-------------|----------------|
+| Setting up a new scene from scratch | `components.md`, `layers.md` | `upload.md` | `audio-video.md`, `troubleshooting.md` | Collision matrix non-obvious; component deps needed upfront |
+| Making objects grabbable (VRC_Pickup) | `components.md` | `layers.md` | `audio-video.md`, `lighting.md` | Pickup/Rigidbody requirements not in standard Unity docs |
+| Configuring UI Canvas (`VRC_UIShape`) or `VRCPlacementZone` | `components.md` | `layers.md`, `troubleshooting.md` | `audio-video.md`, `lighting.md` | World Space Canvas / Default layer / Navigation & Scroll Sensitivity and PlacementZone overlap rules are VRChat-specific |
+| Configuring Dynamics for Worlds (PhysBones, Contacts, Box Contacts, Global Avatar PhysBone Colliders, world `VRCPhysBoneCollider` access) | `components.md` | `layers.md`, `troubleshooting.md`; use `unity-vrc-udon-sharp` for Udon code | `audio-video.md`, `lighting.md` | Dynamics component availability and Udon access are SDK-version sensitive |
+| Setting up seating (VRC_Station) | `components.md` | `layers.md` | `audio-video.md`, `performance.md` | Station collider + exit requirements are VRChat-specific |
+| Optimizing FPS for Quest | `performance.md`, `lighting.md` | `troubleshooting.md` | `audio-video.md`, `upload.md` | Quest limits differ from PC; bake requirements non-obvious |
+| Adding audio or video player / voice zones (SetVoiceGain, Steam Audio) | `audio-video.md`, `components.md` | `troubleshooting.md` | `lighting.md`, `performance.md` | AVPro vs Unity Video selection is VRChat-specific |
+| Configuring WorldQualitySettings, realtime probes, or Shadowmask Mode | `components.md` | `lighting.md`; Udon API: `unity-vrc-udon-sharp` | `audio-video.md`, `layers.md` | Existing startup setters and override flags can overwrite authored quality choices |
+| Baking lights / lightmap setup | `lighting.md`, `performance.md` | — | `audio-video.md`, `layers.md` | Lightmap resolution and probe placement affect Quest VRAM |
+| SDK Build Panel validation alerts, red/yellow/white warnings, or Auto Fix questions | `build-validation.md` | `upload.md`, `troubleshooting.md`, `audio-video.md` (audio alerts) | `lighting.md` (unless lighting alert) | Alert severity, build consequence, and Auto Fix side effects must come from SDK-backed catalog |
+| World upload and publish | `upload.md` | `build-validation.md`, `troubleshooting.md` | `audio-video.md`, `lighting.md` | Upload steps and validation order are fragile; easy to miss |
+| Layers, collision matrix, or user layer names (22-31) | `layers.md` | `components.md`, `troubleshooting.md` | `audio-video.md`, `lighting.md` | VRChat default collision matrix differs from Unity default; user-layer names become `user0`-`user9` at runtime while their collision matrix is retained |
+| Mirror setup and configuration | `components.md` | `performance.md` | `audio-video.md`, `upload.md` | Mirror layer mask requirements are VRChat-specific |
+
 ## Common Mistakes (NEVER List)
 
 These cause silent world failures, performance disasters, or Quest incompatibility:
@@ -56,25 +78,7 @@ These cause silent world failures, performance disasters, or Quest incompatibili
 | 9 | Place player walkable surfaces on Default layer (0) | Collision matrix is wrong by default — avatar physics collision is unreliable; players may clip through geometry | Use Environment (layer 11) for all walkable geometry, walls, and floors |
 | 10 | Use very high lightmap resolution for large areas without profiling | Texture memory can spike significantly at high resolutions; a common cause of OOM crashes on mobile headsets | Start at 10-20 texels/unit (PC) / 5-10 (Quest) as a practical guideline; profile VRAM and adjust — official guidance says "keep lightmap resolution low" for Quest |
 | 11 | Add VRC_UIShape to a Screen Space or Overlay Canvas | VRC_UIShape requires World Space Canvas; other modes throw a runtime Unity error in VRChat — the UI renders visually but is not interactive, with no visible error to the world builder | Set Canvas > Render Mode to World Space before adding VRC_UIShape |
-
-## Reference Loading Guide
-
-Load only what the task requires. When a request spans several rows, load every MANDATORY READ those rows list; a Do NOT Load entry never overrides another matching row's MANDATORY READ.
-
-| Task | MANDATORY READ | Optional | Do NOT Load | Load Rationale |
-|------|---------------|----------|-------------|----------------|
-| Setting up a new scene from scratch | `components.md`, `layers.md` | `upload.md` | `audio-video.md`, `troubleshooting.md` | Collision matrix non-obvious; component deps needed upfront |
-| Making objects grabbable (VRC_Pickup) | `components.md` | `layers.md` | `audio-video.md`, `lighting.md` | Pickup/Rigidbody requirements not in standard Unity docs |
-| Configuring Dynamics for Worlds (PhysBones, Contacts, Box Contacts, Global Avatar PhysBone Colliders, world `VRCPhysBoneCollider` access) | `components.md` | `layers.md`, `troubleshooting.md`; use `unity-vrc-udon-sharp` for Udon code | `audio-video.md`, `lighting.md` | Dynamics component availability and Udon access are SDK-version sensitive |
-| Setting up seating (VRC_Station) | `components.md` | `layers.md` | `audio-video.md`, `performance.md` | Station collider + exit requirements are VRChat-specific |
-| Optimizing FPS for Quest | `performance.md`, `lighting.md` | `troubleshooting.md` | `audio-video.md`, `upload.md` | Quest limits differ from PC; bake requirements non-obvious |
-| Adding audio or video player / voice zones (SetVoiceGain, Steam Audio) | `audio-video.md`, `components.md` | `troubleshooting.md` | `lighting.md`, `performance.md` | AVPro vs Unity Video selection is VRChat-specific |
-| Configuring WorldQualitySettings, realtime probes, or Shadowmask Mode | `components.md` | `lighting.md`; Udon API: `unity-vrc-udon-sharp` | `audio-video.md`, `layers.md` | Existing startup setters and override flags can overwrite authored quality choices |
-| Baking lights / lightmap setup | `lighting.md`, `performance.md` | — | `audio-video.md`, `layers.md` | Lightmap resolution and probe placement affect Quest VRAM |
-| SDK Build Panel validation alerts, red/yellow/white warnings, or Auto Fix questions | `build-validation.md` | `upload.md`, `troubleshooting.md` | `audio-video.md`, `lighting.md` | Alert severity, build consequence, and Auto Fix side effects must come from SDK-backed catalog |
-| World upload and publish | `upload.md` | `build-validation.md`, `troubleshooting.md` | `audio-video.md`, `lighting.md` | Upload steps and validation order are fragile; easy to miss |
-| Debugging collision or layer issues | `layers.md`, `troubleshooting.md` | `components.md` | `audio-video.md`, `lighting.md` | VRChat collision matrix differs from Unity default |
-| Mirror setup and configuration | `components.md` | `performance.md` | `audio-video.md`, `upload.md` | Mirror layer mask requirements are VRChat-specific |
+| 12 | Look up user layers (22-31) by custom Unity name (`LayerMask.NameToLayer("Projectiles")` / `GetMask`) | VRChat preserves the collision matrix for layers 22-31, but overrides their runtime names to `user0`-`user9`; `NameToLayer` returns `-1` (`1 << -1` silently targets layer 31) and `GetMask` returns `0` in VRChat despite working in Editor/ClientSim | Use numeric layer indices (`22`), bitmasks (`1 << 22` for raycasts), or a serialized `LayerMask` field (prefer layers 22-30; avoid layer 31 due to Unity Editor Preview), and verify in Build & Test ([layers.md](references/layers.md#user-layers-22-31)) |
 
 ## Before Starting a New World — Design Decisions
 
@@ -203,7 +207,7 @@ Exactly **one** is required in every VRChat world.
 
 ## Components
 
-**MANDATORY READ** [`references/components.md`](references/components.md) (~970 lines) before configuring any VRC component below. Load in full — dependency requirements and Udon event hooks are distributed throughout.
+**MANDATORY READ** [`references/components.md`](references/components.md) (~990 lines) before configuring any VRC component below. Start from its Table of Contents and read the sections for the components you are configuring (plus Allowed Unity Components when checking whitelists).
 **Do NOT Load**: `references/audio-video.md` (unless the task involves audio/video components), `references/lighting.md` (unless the task configures WorldQualitySettings, realtime reflection probes, or Shadowmask Mode).
 
 | Component                  | Required Elements        | Purpose                        | SDK  |
@@ -248,7 +252,7 @@ Exactly **one** is required in every VRChat world.
 | 14        | PickupNoEnvironment | Pickups that don't collide with environment |
 | 17        | Walkthrough         | Walk-through objects           |
 | 18        | MirrorReflection    | Mirror reflection only         |
-| **22-31** | **User Layers**     | **Available for custom use**   |
+| **22-31** | **User Layers**     | **Available for custom use (prefer 22-30, avoid 31; collision matrix kept, runtime names become `user0`-`user9` — use layer numbers in scripts)** |
 
 ### Layer Setup Steps
 
@@ -416,9 +420,10 @@ Identify the symptom category and jump to the reference section:
 | Build / Upload fails | Missing SceneDescriptor, script errors, layer warnings | [troubleshooting.md §Build](references/troubleshooting.md#build--upload-issues) |
 | Performance issues | Mirror ON, realtime lights, uncooked lightmaps | [performance.md](references/performance.md) |
 | Works in Editor but fails in VRChat | Editor Play ≠ SDK runtime; use Build & Test | [troubleshooting.md §Editor](references/troubleshooting.md#editor--runtime-discrepancy) |
-| UI visible but not clickable | VRC_UIShape on Screen Space / Overlay Canvas (see NEVER #11) | [troubleshooting.md §Editor](references/troubleshooting.md#editor--runtime-discrepancy) |
+| Raycast / layer lookup works in Editor/ClientSim, fails in VRChat | User layers 22-31 are renamed to `user0`-`user9` at runtime; use numeric layer indices (`22`), bitmasks (`1 << 22` for raycasts), or a serialized `LayerMask` | [layers.md §User Layers (22-31)](references/layers.md#user-layers-22-31) |
+| UI not clickable, or moves/scrolls with player movement | World Space Canvas + `VRC_UIShape` + `Default` layer + `Graphic Raycaster`; set `Navigation = None` and ScrollRect `Scroll Sensitivity = 0` | [components.md §VRC_UIShape](references/components.md#vrc_uishape), [troubleshooting.md §Editor](references/troubleshooting.md#editor--runtime-discrepancy) |
 
-**MANDATORY READ** [`references/troubleshooting.md`](references/troubleshooting.md) when diagnosing any issue. **Do NOT Load** for non-troubleshooting tasks.
+**MANDATORY READ** [`references/troubleshooting.md`](references/troubleshooting.md) when diagnosing general world issues (for layer-name/mask or single-component setup symptoms linked above, jump directly to the linked reference section first). **Do NOT Load** for non-troubleshooting tasks.
 
 ---
 

@@ -99,6 +99,8 @@ private int rng;
 void Start() { rng = Random.Range(0, 100); }
 ```
 
+Do not initialize independent `VRCUrl` fields (`[SerializeField]`, `[UdonSynced]`, private fields, or array elements) with `VRCUrl.Empty`: it returns a shared instance, so Inspector values can leak across fields or objects using the same program. Give each field and array element its own `new VRCUrl("")`, and reserve `VRCUrl.Empty` for runtime sentinel use (see [Independent VRCUrl Initial Values](../references/constraints.md#independent-vrcurl-initial-values)).
+
 ### 3. Struct Mutation
 
 Struct mutation methods do not modify the original value. Use the return value.
@@ -147,7 +149,7 @@ private int Factorial(int n) { ... }
 
 ### 7. uGUI Button Events and Unity Callbacks
 
-- `Button.onClick.AddListener()` is not available -- configure OnClick via Inspector to call `SendCustomEvent`
+- `Button.onClick.AddListener()` is not available — wire the uGUI Button's **On Click ()** list in the Inspector: drag the target GameObject, select **`UdonBehaviour → SendCustomEvent (string)`**, and enter the exact public parameterless method name (prefixed with `_` for local-only handlers, without parentheses). For World Space Canvas setup (`VRC_UIShape`, `Graphic Raycaster`, `Default` layer), see `references/components.md#vrc_uishape` in the `unity-vrc-world-sdk-3` skill
 - Unity callbacks (`OnTriggerEnter`, etc.) do **not** require `override` -- `override` is only for VRChat events
 
 ```csharp
@@ -241,6 +243,7 @@ Types that can be used with `[UdonSynced]`:
 - [ ] No `async`/`await` / `yield return`
 - [ ] No LINQ / Lambda in Udon runtime code
 - [ ] Editor-evaluated field initializers produce only Udon-supported final values and do not depend on scene/player/runtime state or main-thread-only Unity APIs
+- [ ] Independent `VRCUrl` field and array initializers use `new VRCUrl("")` (not `VRCUrl.Empty`)
 - [ ] No `System.IO` / `System.Net`
 - [ ] Recursive methods have `[RecursiveMethod]`
 - [ ] Using return values for struct methods

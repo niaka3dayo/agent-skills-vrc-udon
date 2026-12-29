@@ -82,6 +82,8 @@ SDK 3.10.5 fixes `VRC_SdkBuilder.ActiveBuildType` to report `Test` during
 **Build & Reload**. Editor build tooling should handle this as a test build;
 do not infer an upload from the absence of newly launched clients.
 
+> **Multi-project `.vrcw` cleanup (SDK 3.10.7):** Running a second world build in one Editor can delete the previous `.vrcw` built by another Unity project on the same PC — see [upload.md](../../unity-vrc-world-sdk-3/references/upload.md#build-output-cleanup-across-projects).
+
 ---
 
 ## Multi-Client Testing

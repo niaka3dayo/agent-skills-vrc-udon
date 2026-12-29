@@ -236,6 +236,8 @@ public class SeparatedSyncLogic : UdonSharpBehaviour
 }
 ```
 
+> For the `VRCObjectSync` behavior where non-owners can get `isKinematic` and `useGravity` overwritten to `false` about 3 frames after enable before the first sync, see [components.md §VRC_ObjectSync](../../unity-vrc-world-sdk-3/references/components.md#non-owner-iskinematic-and-usegravity-overwrite-before-first-sync).
+
 ## Late Joiner Considerations
 
 When a player joins mid-session, synced data behaves differently:
@@ -883,6 +885,26 @@ records the first snapshot as a baseline. Use this only for the non-idempotent
 effect; keep ordinary UI or derived-state updates on the revision-free
 `ApplyValues()` path above.
 
+### Synced Variables Can Silently Fail to Arrive
+
+**Verified (SDK 3.10.7, VRChat 2026.4.2p3-1956, PC desktop, local clients).**
+
+**Symptom:** The owner's `OnPostSerialization` reports `success=True`, but other clients, including late joiners, keep the initial value of every synced field on the behaviour. `OnDeserialization` still runs, and no error is logged.
+
+**Observed layouts** (only these synced fields on the behaviour):
+
+| Arrived | Did not arrive |
+|---|---|
+| 13, 14, or 26 `float` | 27 `float` |
+| 14 or 15 `double` | 16 or 20 `double`; 14 `double` + 1 `int` |
+| 64 `bool` | 65 `bool` |
+
+Both `Manual` and `Continuous` sync failed with 27 `float`. `byteCount` does not predict the result (152 bytes arrived for 15 `double`, not for 14 `double` + 1 `int`).
+
+**Workaround:** Add one synced array or string to the behaviour, for example `[UdonSynced] private bool[] _pad = new bool[0];` or `[UdonSynced] private string _pad = "";`. The array was tested with the 27 `float`, 14 `double` + 1 `int`, and 20 `double` layouts; the string was tested with 27 `float`. Check the result on a second client.
+
+**Not verified:** The internal condition separating passing and failing layouts, the workaround on the 16 `double` and 65 `bool` layouts, splitting fields across behaviours, VR, Quest/Android, or separate accounts/PCs.
+
 ## Network Events
 
 ### SendCustomNetworkEvent (Legacy Compatibility)
@@ -1012,6 +1034,8 @@ public class NetworkHardenedReset : UdonSharpBehaviour
 }
 ```
 
+For an owner-only action that broadcasts to every client (`NetworkEventTarget.All`), guard the local trigger with `if (NetworkCalling.InNetworkCall) return;` and `if (!Networking.IsOwner(gameObject)) return;`, and keep the same `InNetworkCall`, `CallingPlayer`, and `caller.playerId == owner.playerId` checks inside the `[NetworkCallable]` receiver on every client so a non-owner cannot forge the broadcast.
+
 Official behavior reference: [VRChat Network Events](https://creators.vrchat.com/worlds/udon/networking/events/).
 
 ---
@@ -1085,6 +1109,20 @@ public class OwnerControlledDamage : UdonSharpBehaviour
 | No `params` parameters | Parameter arrays declared with `params` are not allowed |
 | No default parameter values | Every argument must be supplied explicitly |
 | Syncable types only | Parameters limited to syncable types |
+
+### Parameterized Network Events to PlayerObjects with Network ID 9800 or Higher
+
+**Verified (SDK 3.10.7, VRChat 2026.4.2p3-1956, PC desktop, local clients).**
+
+**Symptom:** About a second after the call, the sending client is disconnected (Photon code 104, `"Unusual client behaviour"`) and sent to its home world without automatically returning. The event is not delivered. Other clients stay connected.
+
+**Condition:** A `[NetworkCallable]` method with parameters (tested: five `int` parameters), sent with `NetworkEventTarget.Owner` to another player's PlayerObject child with network ID 9800 or 9810. The same call to ID 9799 was delivered.
+
+**Delivered in the same test:** Events without parameters (`Owner` to ID 9801 on another player's object, `All` to ID 9800 on the sender's own object), and Manual sync from the sender's own object at ID 9800.
+
+**Workaround:** Keep every PlayerObject behaviour that receives parameterized network events at network ID 9799 or lower. For an already published world using `VRCEnablePersistence`, check saved-data mappings before changing existing PlayerObject network IDs—changing an ID breaks persistence keys and loses saved data (see [persistence.md §Common Mistakes](persistence.md#common-mistakes)).
+
+**Not verified:** 1 to 4 parameters or non-`int` parameter types, parameterless `[NetworkCallable]`, parameterized calls to the sender's own object or with `NetworkEventTarget.All`, parameterized calls to ID 9801, parameterized calls to non-PlayerObject behaviours at ID 9800 or higher, VR, Quest/Android, or separate accounts/PCs.
 
 ### Rate Limiting
 
