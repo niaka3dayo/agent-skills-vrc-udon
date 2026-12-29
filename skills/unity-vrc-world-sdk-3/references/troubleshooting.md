@@ -619,7 +619,7 @@ Fix: Set Canvas > Render Mode to World Space before adding VRC_UIShape.
 | Late Joiner sync | Apply in OnDeserialization |
 | SDK Build Panel warning | Match exact message in `build-validation.md` |
 | Non-owner `VRCObjectSync` loses `isKinematic` / `useGravity` after enable or join | Can be overwritten ~3 frames after enable before first sync; re-apply after a delay on non-owners — see [components.md](components.md#non-owner-iskinematic-and-usegravity-overwrite-before-first-sync) |
-| Previous `.vrcw` from another Unity project deleted after a world build | `VRCWorldAssetExporter` deletes `VRC_SdkBuilder.VRCPath` and `SessionState` `previousBuildingAssetBundlePath` (copied from shared `EditorPrefs`) — see [upload.md](upload.md#build-output-cleanup-across-projects) |
+| Previous `.vrcw` from another Unity project deleted after a world build | Verified (SDK 3.10.7, PC desktop): `VRCWorldAssetExporter` targets `VRC_SdkBuilder.VRCPath` and `SessionState` `previousBuildingAssetBundlePath` (copied from shared `EditorPrefs`) for deletion — see [upload.md](upload.md#build-output-cleanup-across-projects) |
 
 ---
 

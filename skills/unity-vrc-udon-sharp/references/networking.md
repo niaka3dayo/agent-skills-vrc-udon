@@ -1118,7 +1118,7 @@ public class OwnerControlledDamage : UdonSharpBehaviour
 
 **Delivered in the same test:** Events without parameters (`Owner` to ID 9801 on another player's object, `All` to ID 9800 on the sender's own object), and Manual sync from the sender's own object at ID 9800.
 
-**Workaround:** Keep every PlayerObject behaviour that receives parameterized network events at network ID 9799 or lower.
+**Workaround:** Keep every PlayerObject behaviour that receives parameterized network events at network ID 9799 or lower. For an already published world using `VRCEnablePersistence`, check saved-data mappings before changing existing PlayerObject network IDs—changing an ID breaks persistence keys and loses saved data (see [persistence.md §Common Mistakes](persistence.md#common-mistakes)).
 
 **Not verified:** 1 to 4 parameters or non-`int` parameter types, parameterless `[NetworkCallable]`, parameterized calls to the sender's own object or with `NetworkEventTarget.All`, parameterized calls to ID 9801, parameterized calls to non-PlayerObject behaviours at ID 9800 or higher, VR, Quest/Android, or separate accounts/PCs.
 
