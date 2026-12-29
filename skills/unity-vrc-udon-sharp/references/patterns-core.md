@@ -768,6 +768,49 @@ public class SyncedAnimator : UdonSharpBehaviour
 
 ## UI Patterns
 
+### uGUI Button OnClick Wiring
+
+`Button.onClick.AddListener()` is blocked in UdonSharp. Wire a Unity UI `Button` through its **On Click ()** list in the Inspector:
+
+1. Assign the `TextMeshProUGUI` label to `Counter Label` in the Inspector on the script's GameObject.
+2. Add a `+` entry under the Button's **On Click ()** list and drag the GameObject with this script into the object slot.
+3. Select **`UdonBehaviour → SendCustomEvent (string)`** in the function dropdown.
+4. Type the exact public parameterless method name (e.g., `_OnButtonClicked`, including the leading `_`, without parentheses).
+
+For World Space Canvas requirements (`VRC_UIShape`, `Graphic Raycaster`, `Default` layer, `Navigation = None`), see `references/components.md#vrc_uishape` in the `unity-vrc-world-sdk-3` skill.
+
+```csharp
+using TMPro;
+using UdonSharp;
+using UnityEngine;
+
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class LocalButtonCounter : UdonSharpBehaviour
+{
+    [SerializeField] private TextMeshProUGUI counterLabel;
+    private int _count;
+
+    private void Start()
+    {
+        UpdateLabel();
+    }
+
+    public void _OnButtonClicked()
+    {
+        _count++;
+        UpdateLabel();
+    }
+
+    private void UpdateLabel()
+    {
+        if (counterLabel != null)
+        {
+            counterLabel.text = _count.ToString();
+        }
+    }
+}
+```
+
 ### Button Array Handler
 
 ```csharp

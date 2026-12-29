@@ -702,7 +702,7 @@ Debug.Log($"Video playing: {videoPlayer.IsPlaying}");
 Common/default starting points:
 Gain: 10 dB
 Near: 0 m
-Far: 40 m common default, but prefer existing AudioSource.maxDistance or intended range
+Far: 40 m component default (Build Panel Auto Fix sets 80 m on world sources, 40 m on avatars); prefer existing AudioSource.maxDistance or intended range
 Volumetric Radius: 0 m
 Enable Spatialization: true for 3D audio
 

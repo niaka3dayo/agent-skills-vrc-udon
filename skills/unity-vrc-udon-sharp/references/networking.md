@@ -1034,6 +1034,8 @@ public class NetworkHardenedReset : UdonSharpBehaviour
 }
 ```
 
+For an owner-only action that broadcasts to every client (`NetworkEventTarget.All`), guard the local trigger with `if (NetworkCalling.InNetworkCall) return;` and `if (!Networking.IsOwner(gameObject)) return;`, and keep the same `InNetworkCall`, `CallingPlayer`, and `caller.playerId == owner.playerId` checks inside the `[NetworkCallable]` receiver on every client so a non-owner cannot forge the broadcast.
+
 Official behavior reference: [VRChat Network Events](https://creators.vrchat.com/worlds/udon/networking/events/).
 
 ---

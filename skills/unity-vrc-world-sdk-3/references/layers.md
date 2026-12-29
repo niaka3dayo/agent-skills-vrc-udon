@@ -171,7 +171,10 @@ Physics.IgnoreLayerCollision(22, 11, true); // Disable collision between Layer 2
 
 `LayerMask.NameToLayer` and `LayerMask.GetMask` are only safe with
 **VRChat-defined layer names** that are verified present at runtime. For user
-layers 22-31, always use numeric constants.
+layers 22-31, always use numeric constants (or a serialized Unity `LayerMask`
+field in the Inspector, which stores the numeric bitmask directly rather than
+resolving names at runtime). Verify layer-dependent raycasts using
+**VRChat SDK > Builder > Build & Test** rather than ClientSim alone.
 
 ```csharp
 private const int LAYER_PROJECTILES = 25;
