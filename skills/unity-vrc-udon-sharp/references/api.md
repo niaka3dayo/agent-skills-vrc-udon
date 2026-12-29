@@ -733,6 +733,8 @@ sync.SetKinematic(bool enabled);
 sync.FlagDiscontinuity();
 ```
 
+> On non-owners, `VRCObjectSync` can overwrite `isKinematic` and `useGravity` to `false` about 3 frames after enable before the first sync; see [components.md](../../unity-vrc-world-sdk-3/references/components.md#non-owner-iskinematic-and-usegravity-overwrite-before-first-sync) for observed conditions, durations, and the delayed re-apply workaround.
+
 ## VRCUrl / VRCStringDownloader / VRCImageDownloader
 
 For details on the Web Loading API, see `references/web-loading.md`.

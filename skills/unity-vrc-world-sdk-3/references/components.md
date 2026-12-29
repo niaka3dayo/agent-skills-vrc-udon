@@ -389,6 +389,18 @@ public override void OnOwnershipTransferred(VRCPlayerApi player)
 }
 ```
 
+### Non-Owner isKinematic and useGravity Overwrite Before First Sync
+
+**Verified (SDK 3.10.7, VRChat 2026.4.2p3-1956, PC desktop, local clients; authored `isKinematic = true`, `useGravity = true`, `AllowCollisionOwnershipTransfer = false`).**
+
+**Symptom:** On a non-owner, about 3 frames after an inactive `VRCObjectSync` object is enabled, both `isKinematic` and `useGravity` can become `false`. With **Force Kinematic On Remote** enabled, only `useGravity` becomes `false`. The owner's values do not change. The same result occurs with or without an `UdonBehaviour` on the object.
+
+**Duration (observed):** While the owner kept the object inactive, the flags stayed `false` for the rest of the test (30 s). When the owner enabled it 10 s later, they returned to `true` about 0.1 s after that. When both enabled the object together, they returned after about 0.3 s. In runs where the owner enabled the object first, one run showed no change and a second run briefly flipped to `false` and returned after 4 frames. Objects active from the start also showed `false` for about 1 to 1.4 s right after joining (including for late joiners).
+
+**Workaround:** On non-owners, set the intended values again after a delay. `OnEnable` and `Start` run before the overwrite, so values re-applied there are overwritten. Re-applying 1 s after `Start` restored the values, and they held until the owner enabled the object 9 s later (longer periods with an inactive owner object were not tested).
+
+**Not verified:** Visual impact such as position drift or falling, parent-child hierarchies, whether re-applied values hold for longer periods while the owner keeps the object inactive, VR, Quest/Android, or separate accounts/PCs.
+
 ### VRC_ObjectSync vs UdonSynced
 
 | Use Case | VRC_ObjectSync | UdonSynced |

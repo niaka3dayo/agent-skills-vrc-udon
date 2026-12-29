@@ -506,6 +506,8 @@ VRChat stores persistent user data in a compressed format on its servers, so the
 |-------|-------|
 | Total per player per world | 100 KB (compressed total; separate quota from `PlayerData`) |
 
+- **Network ID for parameterized events**: Keep PlayerObject behaviours that receive parameterized `[NetworkCallable]` events at network ID 9799 or lower to avoid sender disconnects; for published worlds using persistence, check saved-data mappings before changing existing IDs — see [Common Mistakes](#common-mistakes) and [networking.md](networking.md#parameterized-network-events-to-playerobjects-with-network-id-9800-or-higher).
+
 ### Bandwidth Considerations
 
 - PlayerData writes are **not rate-limited** but should be used sparingly

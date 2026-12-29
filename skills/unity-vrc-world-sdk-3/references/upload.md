@@ -6,6 +6,7 @@ Complete upload procedure and best practices.
 
 - [Pre-Upload Checklist](#pre-upload-checklist)
 - [Build & Test](#build--test)
+- [Build Output Cleanup Across Projects](#build-output-cleanup-across-projects)
 - [Validation](#validation)
 - [Upload Process](#upload-process)
 - [World Settings](#world-settings)
@@ -115,6 +116,30 @@ Notes:
 - Consumes PC resources
 - First build takes extra time
 ```
+
+---
+
+## Build Output Cleanup Across Projects
+
+**Verified (SDK 3.10.7, Unity 2022.3.22f1, PC desktop; confirmed by decompiling `VRCWorldAssetExporter` in `VRCSDK3-Editor.dll` and by live multi-project builds).**
+
+**Symptom:** On each world build, `VRCWorldAssetExporter` targets two previous build paths for deletion:
+
+1. The `.vrcw` created by the previous build in the same Unity Editor process (tracked in `VRC_SdkBuilder.VRCPath`).
+2. The file referenced by `SessionState` key `"previousBuildingAssetBundlePath"`.
+
+`VRCWorldAssetExporter` copies `"previousBuildingAssetBundlePath"` during the previous build from `EditorPrefs` key `"currentBuildingAssetBundlePath"`, and `EditorPrefs` is shared across all Unity projects on the same PC. Running a **second** build in one Editor therefore deletes the `.vrcw` that a **different** Unity project built right before the first build. In testing, an 82 MB iOS `.vrcw` built by another project was deleted on disk.
+
+**Workaround:** When another project's `.vrcw` output must be preserved on disk, clear both tracked paths immediately before starting a world build:
+
+```csharp
+VRC_SdkBuilder.VRCPath = null;
+SessionState.SetString("previousBuildingAssetBundlePath", "");
+```
+
+Executing both calls immediately before each build prevented `.vrcw` deletion across all subsequent test builds (0 deletions observed).
+
+**Not verified:** Other SDK versions or platforms other than PC desktop.
 
 ---
 

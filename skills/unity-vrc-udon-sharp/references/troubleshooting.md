@@ -411,6 +411,8 @@ public void _ChangeValue()
 
 ```
 
+6. **Check synced-field layout**: If the owner's `OnPostSerialization` reports `success=True` and `OnDeserialization` runs, yet non-owners and late joiners keep initial values, see [networking.md](networking.md#synced-variables-can-silently-fail-to-arrive).
+
 ---
 
 ### FieldChangeCallback Not Firing
@@ -1810,6 +1812,9 @@ public override void OnOwnershipTransferred(VRCPlayerApi player)
 | **.asset missing / script not loaded** | Install auto-generator in `Assets/Editor/`, then reimport the affected `.cs` |
 | **UdonBehaviour silently does nothing** | Check `Program Source` slot — likely empty; assign `.asset` or use `AddUdonSharpComponent` |
 | **Extern call succeeds but its `out` result is zeroed (e.g. `Raycast` `true`, `hit.collider` `null`)** | Receive `out` in a local variable and assign non-plain later arguments to locals first — see [constraints.md](constraints.md#extern-calls-with-outref-arguments) |
+| **Synced variables stay at initial values despite `OnPostSerialization` `success=True`** | Certain synced-field layouts silently fail to arrive on non-owners and late joiners; adding a synced empty array or string fixed tested layouts (not verified on all layouts—verify on a second client) — see [networking.md](networking.md#synced-variables-can-silently-fail-to-arrive) |
+| **Sender disconnected (Photon code 104, `"Unusual client behaviour"`) on parameterized `[NetworkCallable]` to PlayerObject** | Keep PlayerObject behaviours receiving parameterized events at network ID 9799 or lower (for published worlds with persistence, check saved-data mappings before changing existing IDs) — see [networking.md](networking.md#parameterized-network-events-to-playerobjects-with-network-id-9800-or-higher) and [persistence.md](persistence.md#common-mistakes) |
+| **Non-owner `VRCObjectSync` resets `isKinematic` / `useGravity` to `false` after enable or join** | Can be overwritten ~3 frames after enable before first sync; re-apply after a delay on non-owners — see [components.md](../../unity-vrc-world-sdk-3/references/components.md#non-owner-iskinematic-and-usegravity-overwrite-before-first-sync) |
 
 ---
 
